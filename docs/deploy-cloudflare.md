@@ -33,6 +33,8 @@ npm run cf:deploy    # ビルドしてデプロイ（wrangler にログイン済
 ```
 
 `npm run build` は `prisma migrate deploy` を含むので、`cf:build` も `DIRECT_URL` の DB へマイグレーションを当てる。
+`DIRECT_URL` が無いときはマイグレーションを飛ばしてビルドだけ行う（`scripts/migrate-deploy.mjs`）。
+Workers Builds ではビルド用の変数が本番ブランチ（main）のビルドにしか渡らず、PR などのプレビューのビルドはこの経路を通る。
 手元で実行するときは接続先がローカル DB であることを確かめる。
 
 手元で動かすときは、リポジトリ直下に `.dev.vars` を置く（コミットしない）。
@@ -53,7 +55,7 @@ DATABASE_URL=postgresql://postgres:postgres@localhost:5432/horecast
    - デプロイコマンド: `npx opennextjs-cloudflare deploy`
    - API トークンは既定（自動作成）のものでよい。R2 の編集権限を含む。自分で作ったトークンを使うなら Workers R2 Storage の編集権限を付ける
 4. ビルド用の変数を登録する
-   - `DIRECT_URL` — マイグレーション用の接続文字列。ビルド環境から直結できない場合は Supabase のセッションプーラの URL を使う
+   - `DIRECT_URL` — マイグレーション用の接続文字列。ビルド環境から直結できない場合は Supabase のセッションプーラの URL を使う。未登録だとマイグレーションが黙って飛ばされるので、本番ブランチのビルドには必ず登録する
    - `NEXT_PUBLIC_API_URL` — `https://www.horecast.net`
    - `NEXT_PUBLIC_GA_MEASUREMENT_ID` — Google Analytics の ID（任意）
 5. 実行時の値を Worker の「変数とシークレット」に **シークレット** として登録する（通常の変数はデプロイのたびに `wrangler.jsonc` の内容で上書きされる）
