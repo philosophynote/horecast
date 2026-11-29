@@ -74,6 +74,14 @@ DATABASE_URL=postgresql://postgres:postgres@localhost:5432/horecast
 
 ダッシュボードの項目名は変わることがある。見つからないときは近い名前の項目を探す。
 
+### PR などのプレビュー
+
+Workers Builds は main 以外のブランチを `npx wrangler preview` でプレビューとして上げる。
+
+- `wrangler.jsonc` の `previews` ブロックが無いとこのコマンドは失敗する。バインディング（R2・Durable Object・自分自身への参照）は上から引き継がれないので、`previews` にも同じものを書いてある。バインディングを足したら両方に書く
+- ビルド用の変数 `DIRECT_URL` はプレビューのビルドに渡らない。その場合マイグレーションは飛ばされる（`scripts/migrate-deploy.mjs`）
+- 実行時のシークレットもプレビューには引き継がれない。プレビューで DB のデータを表示するには、`DATABASE_URL` をプレビュー用のシークレットとして登録する（ダッシュボードのプレビューの設定、または `npx wrangler preview secret`）
+
 ### 初回のデプロイがキャッシュの書き込みで失敗するとき
 
 キャッシュの書き込みは、一時的な Worker（`open-next-cache-populate`）を Cloudflare 上で動かして行う。
