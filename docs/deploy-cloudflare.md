@@ -8,6 +8,7 @@ Vercel の無料枠（Fast Origin Transfer 月10GB）を使い切って停止さ
 | ファイル | 役割 |
 | --- | --- |
 | `wrangler.jsonc` | Worker の名前、互換性フラグ、静的ファイル、バインディング |
+| `worker.ts` | Worker の入口。OpenNext の `.open-next/worker.js` の手前で Cache API を引く（決まりは `src/lib/edgeCache.ts`） |
 | `open-next.config.ts` | OpenNext の設定（キャッシュの置き場と再生成のキュー） |
 | `src/lib/prisma.ts` | Prisma クライアントと接続プールをリクエストごとに作る（`getPrisma()`） |
 
@@ -17,8 +18,19 @@ Vercel の無料枠（Fast Origin Transfer 月10GB）を使い切って停止さ
 - `NEXT_INC_CACHE_R2_BUCKET`（R2 バケット `horecast-opennext-cache`）— ISR のページ（レース詳細）と `unstable_cache` の置き場
 - `NEXT_CACHE_DO_QUEUE`（Durable Object）— 期限切れページの再生成を重複なく流すキュー
 - `WORKER_SELF_REFERENCE` — 再生成のときに Worker が自分自身を呼ぶための参照
+- `CF_VERSION_METADATA` — デプロイの版。Cache API のキーに入れ、デプロイしたら前の版のキャッシュを使わない
 
 `open-next.config.ts` の `enableCacheInterception` で、キャッシュ済みのページは Next.js のサーバーを起こさずに返す。
+
+さらに手前の `worker.ts` が Cloudflare の Cache API を引き、当たれば OpenNext も R2 も通さずに返す。無料プランは1リクエスト CPU 10ms までで、
+Next.js で描画したり Prisma で DB を引いたりすると1回 30〜500ms かかる（手元の workerd で計測）。キャッシュで返せる応答を増やして、
+Next.js まで届くリクエストを減らす。
+
+- API は `CDN-Cache-Control` の max-age の秒数（60秒〜1時間）持つ
+- ISR・静的なページ（`s-maxage` 付き）は最大60秒持つ。R2 から ISR が期限切れの古いページ（STALE）を返したときは持たない
+- 動的なページ（`/time-index` `/jockeys`、`private, no-store`）、200 以外、`Set-Cookie` 付きは持たない
+- Cache API はデータセンターごとに持たれる。`workers.dev` のプレビューでは何もしない（カスタムドメインでだけ効く）
+- 当たった応答には `x-edge-cache: HIT` が付く
 
 キャッシュの置き場を Workers KV にしないのは、無料枠の書き込みが1日1,000回までだから。レース詳細は5分ごとに作り直すので、
 24レースを開かれ続けると4時間ほどで使い切る。超えると保存に失敗し、古いページが残ったまま予想や払戻が更新されなくなる。

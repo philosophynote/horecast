@@ -95,7 +95,7 @@ Cloudflare Workers で配信する（OpenNext の `@opennextjs/cloudflare`）。
 
 1. **クライアント側フェッチ** — トップページなど動的に切り替わる画面（`useState` / `useEffect` からAPIルートを呼ぶ）
 2. **サーバー側直接クエリ** — レース詳細はサーバーコンポーネントからPrismaを直接呼ぶ（APIルートを経由しない）
-3. **CDN に短く持たせる** — API は `cdnCacheHeaders`（`src/app/lib/cdnCache.ts`）で `CDN-Cache-Control` を付け、ブラウザには `max-age=0` を返す。クライアントの `fetch` に `cache: 'no-store'` は付けない。Cloudflare Workers では Worker がキャッシュより手前で動くため、このヘッダーだけでは CDN に残らない（手前に CDN を置く構成のための指定）
+3. **CDN に短く持たせる** — API は `cdnCacheHeaders`（`src/app/lib/cdnCache.ts`）で `CDN-Cache-Control` を付け、ブラウザには `max-age=0` を返す。クライアントの `fetch` に `cache: 'no-store'` は付けない。Cloudflare Workers では Worker がキャッシュより手前で動くので、Worker の入口（`worker.ts`）がこのヘッダーを読んで Cache API に持たせる（決まりは `src/lib/edgeCache.ts`）
 4. **グルーピング表示** — 競馬場や券種ごとの集約にlodashの `groupBy` を使う
 
 ### 関数の実行を増やさない（Cloudflare 無料枠）
@@ -104,6 +104,7 @@ Worker の実行は1日10万リクエスト・1回 CPU 10ms までで、超え�
 
 - **先読みを止める** — 関数で描画するページ（`/races/[id]` `/time-index` `/jockeys`）への `<Link>` には `prefetch={false}` を付ける。一覧や表では行の数だけ先読みが走る。静的なページ（`/` `/statistics`）への `<Link>` は既定のままでよい
 - **重いページはキャッシュする** — 利用者ごとに変わらないページは ISR にして R2 から返す。キャッシュ済みのページは Next.js のサーバーを起こさずに返るので CPU 時間を使わない
+- **入口でキャッシュを引く** — `worker.ts` が OpenNext の手前で Cache API を引き、当たれば Next.js も R2 も通さずに返す。API は `CDN-Cache-Control` の秒数、ISR・静的なページは `s-maxage` を最大60秒まで持つ。キーにはデプロイの版（`CF_VERSION_METADATA`）と RSC のヘッダーを入れる。`private` / `no-store` の動的なページ（`/time-index` `/jockeys`）と STALE の応答は持たない。手元で測ると、キャッシュに無い描画や DB を引く API は1回 30〜500ms の CPU を使い、無料枠の 10ms に収まらない
 - **クローラー** — `src/app/robots.ts` で AI クローラーをサイト全体から、その他のクローラーを `/api/` `/time-index` `/jockeys` から外している。検索条件で URL が無数に増える画面を足したら `DISALLOWED_PATHS` に加える。`robots.txt` を守らないクローラーは Cloudflare 側のボット対策で止める
 
 ### スタイリングとUI
