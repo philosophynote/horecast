@@ -20,7 +20,7 @@ npm run dev          # Turbopackで開発サーバーを起動（http://localhos
 npm run lint         # ESLint（eslint .）を実行。Next 16 で next lint は廃止された
 npm test             # Vitestを1回実行（vitest run）
 npm run test:watch   # Vitestをウォッチモードで実行
-npm run build        # prisma generate → prisma migrate deploy → next build
+npm run build        # prisma generate → prisma migrate deploy（DIRECT_URL があるときだけ）→ next build
 npm start            # 本番ビルドをローカルで起動
 npm run cf:build     # Cloudflare Workers 向けにビルド（.open-next/ に出力）
 npm run cf:preview   # ビルドして手元の Workers 実行環境で起動

@@ -37,6 +37,31 @@
       }
     ]
   },
+  // main 以外のブランチのビルド（Workers Builds）は `wrangler preview` でプレビューを作る。
+  // バインディングは上から引き継がれないので、ここにも同じものを書く。
+  // 実行時のシークレット（DATABASE_URL）もプレビュー用に別に登録する（docs/deploy-cloudflare.md）
+  "previews": {
+    "services": [
+      {
+        "binding": "WORKER_SELF_REFERENCE",
+        "service": "horecast"
+      }
+    ],
+    "r2_buckets": [
+      {
+        "binding": "NEXT_INC_CACHE_R2_BUCKET",
+        "bucket_name": "horecast-opennext-cache"
+      }
+    ],
+    "durable_objects": {
+      "bindings": [
+        {
+          "name": "NEXT_CACHE_DO_QUEUE",
+          "class_name": "DOQueueHandler"
+        }
+      ]
+    }
+  },
   "migrations": [
     {
       "tag": "v1",
