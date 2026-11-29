@@ -1,11 +1,48 @@
-# To get started with Dependabot version updates, you'll need to specify which
-# package ecosystems to update and where the package manifests are located.
-# Please see the documentation for all configuration options:
-# https://docs.github.com/code-security/dependabot/dependabot-version-updates/configuration-options-for-the-dependabot.yml-file
-
+# Dependabotのバージョン更新。minor/patchはグループごとに1つのPRへまとめ、
+# majorは1件ずつ別のPRで出して個別に確かめる。
 version: 2
 updates:
-  - package-ecosystem: "" # See documentation for possible values
-    directory: "/" # Location of package manifests
+  # アプリ本体（Next.js・Prisma・Cloudflare Workers）
+  - package-ecosystem: "npm"
+    directory: "/"
     schedule:
       interval: "weekly"
+      day: "monday"
+      time: "09:00"
+      timezone: "Asia/Tokyo"
+    groups:
+      # Next.js は @opennextjs/cloudflare の peerDependencies の範囲に収める必要があるので、
+      # アダプタと wrangler を同じ PR で上げる
+      nextjs-cloudflare:
+        patterns:
+          - "next"
+          - "@next/*"
+          - "eslint-config-next"
+          - "@opennextjs/cloudflare"
+          - "wrangler"
+        update-types: ["minor", "patch"]
+      # Prisma の CLI とクライアント・アダプタは同じ版で揃える
+      prisma:
+        patterns:
+          - "prisma"
+          - "@prisma/*"
+        update-types: ["minor", "patch"]
+      npm-dependencies:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+    ignore:
+      # src/app/components/ui/chart.tsx（shadcn/ui の Chart）は Recharts 2 系向け
+      - dependency-name: "recharts"
+        update-types: ["version-update:semver-major"]
+
+  # GitHub Actions
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+      timezone: "Asia/Tokyo"
+    groups:
+      github-actions:
+        patterns: ["*"]
