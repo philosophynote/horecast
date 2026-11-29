@@ -1,13 +1,18 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "horecast",
-  "main": ".open-next/worker.js",
+  // OpenNext の .open-next/worker.js の手前で Cache API を引く入口（worker.ts）
+  "main": "worker.ts",
   "compatibility_date": "2026-10-01",
   // nodejs_compat: pg と Prisma が Node.js の API を使う
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS"
+  },
+  // デプロイの版。Cache API のキーに入れ、デプロイしたら前の版のキャッシュを使わない
+  "version_metadata": {
+    "binding": "CF_VERSION_METADATA"
   },
   "observability": {
     "enabled": true

@@ -1,6 +1,7 @@
 /**
  * 手前の CDN に API レスポンスを持たせるためのヘッダー。関数の実行を減らすのが目的。
- * Cloudflare Workers では Worker がキャッシュより手前で動くので、これだけでは CDN に残らない。
+ * Cloudflare Workers では Worker がキャッシュより手前で動くので、Worker の入口（`worker.ts`）が
+ * `CDN-Cache-Control` を読んで Cache API に持たせる（`src/lib/edgeCache.ts`）。
  *
  * - `CDN-Cache-Control` は CDN だけが読む。ブラウザには `Cache-Control` の max-age=0 を返し、
  *   画面を開き直せば CDN の最新を取りに行くようにする
