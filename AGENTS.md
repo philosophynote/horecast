@@ -104,7 +104,7 @@ Worker の実行は1日10万リクエスト・1回 CPU 10ms までで、超え�
 
 - **先読みを止める** — 関数で描画するページ（`/races/[id]` `/time-index` `/jockeys`）への `<Link>` には `prefetch={false}` を付ける。一覧や表では行の数だけ先読みが走る。静的なページ（`/` `/statistics`）への `<Link>` は既定のままでよい
 - **重いページはキャッシュする** — 利用者ごとに変わらないページは ISR にして R2 から返す。キャッシュ済みのページは Next.js のサーバーを起こさずに返るので CPU 時間を使わない
-- **クローラー** — `src/app/robots.ts` で AI クローラーをサイト全体から、その他のクローラーを `/api/` `/time-index` `/jockeys` から外している。検索条件で URL が無数に増える画面を足したら `DISALLOWED_PATHS` に加える。`robots.txt` を守らないクローラーは Cloudflare 側のボット対策で止める
+- **クローラー** — `src/app/robots.ts` ですべてのクローラーをサイト全体から外している（`Disallow: /`）。利用者は開発者本人だけで、検索に載せる必要がない。`robots.txt` を守らないクローラーは Cloudflare 側のボット対策で止める
 
 ### スタイリングとUI
 
