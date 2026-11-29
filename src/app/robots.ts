@@ -1,52 +1,13 @@
 import type { MetadataRoute } from "next"
 
 /**
- * AI の学習・検索用クローラー。サイト全体を辿られると配信先の無料枠を使い切りうる
- * （Vercel では無料枠の超過で停止された）ので、まとめて断る。
+ * すべてのクローラーにサイト全体を辿らせない。
+ * 利用者は開発者本人だけで、検索に載せる必要がない。クローラーがキャッシュに無いレース詳細などを
+ * 順に開くと、そのたびに描画が走って Workers 無料プランの CPU 上限（1リクエスト 10ms）を超える。
  * robots.txt を守らないクローラーは Cloudflare 側のボット対策で止める
  */
-export const AI_CRAWLERS = [
-  "GPTBot",
-  "OAI-SearchBot",
-  "ChatGPT-User",
-  "ClaudeBot",
-  "Claude-SearchBot",
-  "Claude-User",
-  "anthropic-ai",
-  "CCBot",
-  "Google-Extended",
-  "Applebot-Extended",
-  "PerplexityBot",
-  "Perplexity-User",
-  "Bytespider",
-  "Amazonbot",
-  "meta-externalagent",
-  "meta-externalfetcher",
-  "FacebookBot",
-  "cohere-ai",
-  "Diffbot",
-  "Omgilibot",
-  "YouBot",
-  "DuckAssistBot",
-  "MistralAI-User",
-  "PetalBot",
-  "AhrefsBot",
-  "SemrushBot",
-  "MJ12bot",
-  "DotBot",
-]
-
-/**
- * 検索エンジン向け。検索条件やページ送りの組み合わせが無数にある画面と API は辿らせない。
- * レース詳細は ISR で CDN から返すので許可する
- */
-export const DISALLOWED_PATHS = ["/api/", "/time-index", "/jockeys"]
-
 export default function robots(): MetadataRoute.Robots {
   return {
-    rules: [
-      { userAgent: AI_CRAWLERS, disallow: "/" },
-      { userAgent: "*", allow: "/", disallow: DISALLOWED_PATHS },
-    ],
+    rules: { userAgent: "*", disallow: "/" },
   }
 }
