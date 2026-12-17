@@ -6,7 +6,7 @@ type AiPickupListProps = {
   races: RaceListItem[]
 }
 
-/** 独自予想と OpenAI の本命が一致した発走前のレース */
+/** 独自予想とAI予想の本命が一致した発走前のレース */
 export function AiPickupList({ races }: AiPickupListProps) {
   return (
     <section aria-labelledby="pickup-title" className="flex flex-col gap-3.5">
@@ -14,7 +14,7 @@ export function AiPickupList({ races }: AiPickupListProps) {
         <h2 id="pickup-title" className="text-lg font-bold">
           AIピックアップ
         </h2>
-        <span className="text-[13px] text-muted-foreground">独自予想とOpenAIの本命が一致した発走前のレース</span>
+        <span className="text-[13px] text-muted-foreground">独自予想とAI予想の本命が一致した発走前のレース</span>
       </div>
       {races.length === 0 ? (
         <p className="text-sm text-muted-foreground">本命が一致した発走前のレースはありません</p>

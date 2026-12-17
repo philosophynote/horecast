@@ -27,7 +27,7 @@ export function RaceDaySummaryCards({ summary }: { summary: RaceDaySummary }) {
       aria-label="本日のサマリー"
       className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-px overflow-hidden rounded-xl border border-border bg-border"
     >
-      <Tile label="AI予想 生成済み">
+      <Tile label="予想 生成済み">
         <Count value={summary.predictedRaces} total={summary.totalRaces} />
       </Tile>
       <Tile label="確定済み">

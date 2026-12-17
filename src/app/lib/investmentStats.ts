@@ -6,7 +6,7 @@ import { parseRaceDateParam, raceDayRange, toStoredDateString } from "@/app/lib/
  * DB アクセスはルートに置き、ここでは prisma を import しない
  */
 
-export type StatisticsModel = "original" | "openai"
+export type StatisticsModel = "original" | "indicator"
 
 /** 行ごとの betTypeStats は送らない（期間が長いと無駄が大きい） */
 export type RaceStatisticsSummary = Pick<
@@ -193,23 +193,23 @@ export const RETURN_RATE_BASELINE_PERCENT = (100 / RETURN_RATE_BAR_MAX) * 100
 export type CumulativeSeriesPoint = {
   date: string
   original: number | null
-  openai: number | null
+  indicator: number | null
 }
 
 /**
  * 2モデルの累積を日付の和集合に結合する。片方にその日が無ければ直前の累積値を引き継ぎ、
  * 系列が始まる前は null（線を描かない）
  */
-export function mergeCumulativeSeries(original: CumulativePoint[], openai: CumulativePoint[]): CumulativeSeriesPoint[] {
-  const dates = [...new Set([...original, ...openai].map((point) => point.date))].sort()
+export function mergeCumulativeSeries(original: CumulativePoint[], indicator: CumulativePoint[]): CumulativeSeriesPoint[] {
+  const dates = [...new Set([...original, ...indicator].map((point) => point.date))].sort()
   const originalByDate = new Map(original.map((point) => [point.date, point.cumulativeProfit]))
-  const openaiByDate = new Map(openai.map((point) => [point.date, point.cumulativeProfit]))
+  const indicatorByDate = new Map(indicator.map((point) => [point.date, point.cumulativeProfit]))
   let lastOriginal: number | null = null
-  let lastOpenai: number | null = null
+  let lastIndicator: number | null = null
   return dates.map((date) => {
     lastOriginal = originalByDate.get(date) ?? lastOriginal
-    lastOpenai = openaiByDate.get(date) ?? lastOpenai
-    return { date, original: lastOriginal, openai: lastOpenai }
+    lastIndicator = indicatorByDate.get(date) ?? lastIndicator
+    return { date, original: lastOriginal, indicator: lastIndicator }
   })
 }
 

@@ -4,7 +4,7 @@ import {
   agreedTopPick,
   aiMarksForHorse,
   buildBetSummary,
-  buildOpenAiMarks,
+  buildIndicatorMarks,
   buildOriginalMarks,
   buildTimeIndexSparkline,
   buildVerdictRows,
@@ -45,8 +45,8 @@ describe("印の決定", () => {
     expect(marks.get(3)).toBe("▲")
   })
 
-  test("OpenAI は rank 1〜4 だけ。5位以降は印なし", () => {
-    const marks = buildOpenAiMarks([
+  test("AI予想は rank 1〜4 だけ。5位以降は印なし", () => {
+    const marks = buildIndicatorMarks([
       { horseNumber: 5, rank: 1 },
       { horseNumber: 3, rank: 2 },
       { horseNumber: 14, rank: 3 },
@@ -60,17 +60,17 @@ describe("印の決定", () => {
 
   test("本命一致は両方の◎が同じ馬番のとき", () => {
     const original = buildOriginalMarks([{ horse_number: 5, score: 90 }, { horse_number: 3, score: 80 }])
-    expect(agreedTopPick(original, buildOpenAiMarks([{ horseNumber: 5, rank: 1 }]))).toBe(5)
-    expect(agreedTopPick(original, buildOpenAiMarks([{ horseNumber: 3, rank: 1 }]))).toBeNull()
-    expect(agreedTopPick(original, buildOpenAiMarks([]))).toBeNull()
+    expect(agreedTopPick(original, buildIndicatorMarks([{ horseNumber: 5, rank: 1 }]))).toBe(5)
+    expect(agreedTopPick(original, buildIndicatorMarks([{ horseNumber: 3, rank: 1 }]))).toBeNull()
+    expect(agreedTopPick(original, buildIndicatorMarks([]))).toBeNull()
   })
 
   test("結果表の AI印 の文言", () => {
     const original = buildOriginalMarks([{ horse_number: 5, score: 90 }, { horse_number: 3, score: 80 }])
-    const openAi = buildOpenAiMarks([{ horseNumber: 3, rank: 1 }])
-    expect(aiMarksForHorse(5, original, openAi)).toBe("独自◎")
-    expect(aiMarksForHorse(3, original, openAi)).toBe("独自○ OpenAI◎")
-    expect(aiMarksForHorse(9, original, openAi)).toBe("")
+    const indicator = buildIndicatorMarks([{ horseNumber: 3, rank: 1 }])
+    expect(aiMarksForHorse(5, original, indicator)).toBe("独自◎")
+    expect(aiMarksForHorse(3, original, indicator)).toBe("独自○ AI予想◎")
+    expect(aiMarksForHorse(9, original, indicator)).toBe("")
   })
 })
 
@@ -164,10 +164,10 @@ describe("結果と払戻の並び", () => {
 
   test("払戻行を AI が買って的中したモデル。ワイドは順不同", () => {
     const original = [{ bet_type: "ワイド", numbers: "5-3", bet: 100 }]
-    const openAi = [{ bet_type: "複勝", numbers: "5", bet: 400 }, { bet_type: "ワイド", numbers: "3-5", bet: 100 }]
-    expect(payoutHitModels({ bet_type: "ワイド", numbers: "3-5", payout: 690 }, original, openAi)).toEqual(["original", "openai"])
-    expect(payoutHitModels({ bet_type: "複勝", numbers: "5", payout: 150 }, original, openAi)).toEqual(["openai"])
-    expect(payoutHitModels({ bet_type: "単勝", numbers: "5", payout: 380 }, original, openAi)).toEqual([])
+    const indicator = [{ bet_type: "複勝", numbers: "5", bet: 400 }, { bet_type: "ワイド", numbers: "3-5", bet: 100 }]
+    expect(payoutHitModels({ bet_type: "ワイド", numbers: "3-5", payout: 690 }, original, indicator)).toEqual(["original", "indicator"])
+    expect(payoutHitModels({ bet_type: "複勝", numbers: "5", payout: 150 }, original, indicator)).toEqual(["indicator"])
+    expect(payoutHitModels({ bet_type: "単勝", numbers: "5", payout: 380 }, original, indicator)).toEqual([])
   })
 })
 

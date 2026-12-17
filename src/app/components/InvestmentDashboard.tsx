@@ -19,7 +19,7 @@ import { TrackBreakdown } from "./TrackBreakdown"
 
 const MODEL_TABS: { value: StatisticsModel; label: string; lineClass: string }[] = [
   { value: "original", label: "独自予想モデル", lineClass: "bg-primary" },
-  { value: "openai", label: "OpenAIモデル", lineClass: "bg-slow" },
+  { value: "indicator", label: "AI予想モデル", lineClass: "bg-slow" },
 ]
 
 const FETCH_DEBOUNCE_MS = 300
@@ -151,7 +151,7 @@ export function InvestmentDashboard() {
           <InvestmentKpis statistics={current.overallStatistics} totalRaces={current.totalRaces} />
           <CumulativeProfitChart
             original={data?.models.original.cumulative ?? []}
-            openai={data?.models.openai.cumulative ?? []}
+            indicator={data?.models.indicator.cumulative ?? []}
             activeModel={model}
           />
           <div className="grid grid-cols-[repeat(auto-fit,minmax(min(420px,100%),1fr))] gap-4">

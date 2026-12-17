@@ -16,7 +16,7 @@ import {
   selectTopRateJockeyIds,
   TOP_RATE_COUNT,
 } from "@/app/lib/jockeyRecordLabels"
-import { buildOpenAiMarks, buildOriginalMarks, sortResults } from "@/app/lib/raceDetail"
+import { buildIndicatorMarks, buildOriginalMarks, sortResults } from "@/app/lib/raceDetail"
 import { jockeyDashboardHref } from "@/app/lib/jockeyDashboard"
 import { horseTimeIndexHref } from "@/app/lib/horseTimeIndexDashboard"
 import { FrameNumber } from "./FrameNumber"
@@ -35,7 +35,7 @@ type Props = {
   entries: EntryWithMasters[]
   predicts: Pick<Predict, "horse_number" | "score">[]
   indicators?: HorseIndicatorLabels[]
-  openAiPredictionRanks?: HorsePredictionRank[]
+  indicatorPredictionRanks?: HorsePredictionRank[]
   /** 確定後の着順。渡したときだけ「着」列に値が入る */
   results?: Pick<Result, "rank" | "horse_number">[]
   /** 騎手成績。障害レースや取得失敗時は null で、成績も脚注も出さない */
@@ -133,14 +133,14 @@ export function EntryTable({
   entries,
   predicts,
   indicators = [],
-  openAiPredictionRanks = [],
+  indicatorPredictionRanks = [],
   results,
   jockeyRecords = null,
 }: Props) {
   const rows = [...entries].sort((a, b) => a.horse_number - b.horse_number)
   const indicatorMap = new Map(indicators.map((indicator) => [indicator.horseNumber, indicator]))
   const originalMarks = buildOriginalMarks(predicts)
-  const openAiMarks = buildOpenAiMarks(openAiPredictionRanks)
+  const indicatorMarks = buildIndicatorMarks(indicatorPredictionRanks)
   const finishByHorse = new Map(results ? sortResults(results).map((result) => [result.horse_number, result.rank]) : [])
   const showIndicators = indicators.length > 0
   const showFinish = results !== undefined && results.length > 0
@@ -187,7 +187,7 @@ export function EntryTable({
               <TableHead className="w-8">枠</TableHead>
               <TableHead className="w-14">馬番</TableHead>
               <TableHead className="w-14 text-center">独自</TableHead>
-              <TableHead className="w-16 text-center">OpenAI</TableHead>
+              <TableHead className="w-16 text-center">AI予想</TableHead>
               <TableHead className="min-w-[170px]">馬名</TableHead>
               <TableHead className={showJockeyRecords ? "min-w-[230px]" : "min-w-[120px]"}>騎手 · 斤量</TableHead>
               {showIndicators &&
@@ -202,10 +202,10 @@ export function EntryTable({
           <TableBody>
             {rows.map((entry) => {
               const original = originalMarks.get(entry.horse_number)
-              const openAi = openAiMarks.get(entry.horse_number)
+              const indicator = indicatorMarks.get(entry.horse_number)
               const labels = indicatorMap.get(entry.horse_number)
               const insufficient = !labels || labels.isInsufficient
-              const highlighted = original === "◎" || openAi === "◎"
+              const highlighted = original === "◎" || indicator === "◎"
               const finish = finishByHorse.get(entry.horse_number)
               return (
                 <TableRow key={entry.id} className={highlighted ? "bg-accent hover:bg-accent" : undefined}>
@@ -225,7 +225,7 @@ export function EntryTable({
                     <Mark mark={original} />
                   </TableCell>
                   <TableCell className="text-center text-xl">
-                    <Mark mark={openAi} />
+                    <Mark mark={indicator} />
                   </TableCell>
                   <TableCell className="min-w-0">
                     {entry.HorseMaster ? <Link href={horseTimeIndexHref(entry.HorseMaster.name)} prefetch={false} className="block truncate text-[15px] font-bold underline decoration-border underline-offset-4 hover:text-primary">{entry.HorseMaster.name}</Link> : <span className="block text-[15px] font-bold">不明</span>}

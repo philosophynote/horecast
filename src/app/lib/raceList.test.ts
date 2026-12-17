@@ -68,10 +68,10 @@ const race = (overrides: Partial<RaceListSource> = {}): RaceListSource => ({
 })
 
 describe("toRaceListItem の◎", () => {
-  test("独自予想は score 最大、OpenAI は rank 1。馬名と枠番は出走表から引く", () => {
+  test("独自予想は score 最大、AI予想は rank 1。馬名と枠番は出走表から引く", () => {
     const { item } = toRaceListItem(race())
     expect(item.originalPick).toEqual({ horseNumber: 5, bracketNumber: 3, horseName: "ハヤテノシンゲン" })
-    expect(item.openAiPick).toEqual({ horseNumber: 5, bracketNumber: 3, horseName: "ハヤテノシンゲン" })
+    expect(item.indicatorPick).toEqual({ horseNumber: 5, bracketNumber: 3, horseName: "ハヤテノシンゲン" })
     expect(item.hasPrediction).toBe(true)
   })
 
@@ -80,17 +80,17 @@ describe("toRaceListItem の◎", () => {
     expect(item.originalPick?.horseNumber).toBe(3)
   })
 
-  test("Predict が無ければ独自予想は null。OpenAI だけでも生成済み扱い", () => {
+  test("Predict が無ければ独自予想は null。AI予想だけでも生成済み扱い", () => {
     const { item } = toRaceListItem(race({ predicts: [] }))
     expect(item.originalPick).toBeNull()
-    expect(item.openAiPick?.horseNumber).toBe(5)
+    expect(item.indicatorPick?.horseNumber).toBe(5)
     expect(item.hasPrediction).toBe(true)
   })
 
-  test("HorseIndicator が無い、または rank が全部 null なら OpenAI は null", () => {
-    expect(toRaceListItem(race({ horse_indicators: [] })).item.openAiPick).toBeNull()
+  test("HorseIndicator が無い、または rank が全部 null なら AI予想は null", () => {
+    expect(toRaceListItem(race({ horse_indicators: [] })).item.indicatorPick).toBeNull()
     expect(
-      toRaceListItem(race({ horse_indicators: [indicator(5, null), indicator(3, null)] })).item.openAiPick,
+      toRaceListItem(race({ horse_indicators: [indicator(5, null), indicator(3, null)] })).item.indicatorPick,
     ).toBeNull()
   })
 
@@ -109,7 +109,7 @@ describe("toRaceListItem の◎", () => {
         ],
       }),
     )
-    expect(item.openAiPick?.horseNumber).toBe(3)
+    expect(item.indicatorPick?.horseNumber).toBe(3)
   })
 
   test("出走表に無い馬番でも馬番だけは返す", () => {

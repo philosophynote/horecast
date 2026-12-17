@@ -1,6 +1,6 @@
 import { expect, test } from "vitest"
 import { renderToStaticMarkup } from "react-dom/server"
-import { buildOpenAiMarks, buildOriginalMarks } from "@/app/lib/raceDetail"
+import { buildIndicatorMarks, buildOriginalMarks } from "@/app/lib/raceDetail"
 import { RaceResultTable } from "./RaceResultTable"
 
 const result = (id: number, rank: string, horseNumber: number, frame: number, favorite: number | null, odds: number | null) => ({
@@ -26,13 +26,13 @@ test("上位5頭を着順に並べ、AIの印を添える", () => {
     <RaceResultTable
       results={results}
       originalMarks={buildOriginalMarks([{ horse_number: 5, score: 90 }, { horse_number: 12, score: 80 }])}
-      openAiMarks={buildOpenAiMarks([{ horseNumber: 5, rank: 1 }, { horseNumber: 3, rank: 2 }])}
+      indicatorMarks={buildIndicatorMarks([{ horseNumber: 5, rank: 1 }, { horseNumber: 3, rank: 2 }])}
     />,
   )
   const order = [...html.matchAll(/馬(\d+)/g)].map((m) => m[1])
   expect(order).toEqual(["5", "3", "7", "12", "14"])
-  expect(html).toContain("独自◎ OpenAI◎")
-  expect(html).toContain("OpenAI○")
+  expect(html).toContain("独自◎ AI予想◎")
+  expect(html).toContain("AI予想○")
   expect(html).toContain("1人気")
   expect(html).toContain("3.8")
   expect(html).toContain("bg-frame-3")

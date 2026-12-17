@@ -13,7 +13,7 @@ test("2つのモデルの印を枠番色の馬番と馬名で並べ、本命一�
       agreedHorseNumber={5}
       cards={[
         { title: "独自予想", engine: "独自予想モデル", rows },
-        { title: "OpenAI", engine: "OpenAI", rows: [rows[0]] },
+        { title: "AI予想", engine: "ルールベース指標", rows: [rows[0]] },
       ]}
     />,
   )
@@ -31,7 +31,7 @@ test("印が無いカードは案内文、本命が違えばバッジなし", ()
       agreedHorseNumber={null}
       cards={[
         { title: "独自予想", engine: "独自予想モデル", rows },
-        { title: "OpenAI", engine: "OpenAI", rows: [] },
+        { title: "AI予想", engine: "ルールベース指標", rows: [] },
       ]}
     />,
   )

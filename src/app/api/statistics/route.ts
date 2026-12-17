@@ -71,7 +71,7 @@ export async function GET(request: NextRequest) {
       .filter(race => race.recommended_bets.length > 0)
       .map(race => raceSummary(race, calculateStatistics(matchBetsWithPayouts(race.recommended_bets, race.payouts))))
 
-    const openAiRaceStatistics = datedRaces.flatMap(race => {
+    const indicatorRaceStatistics = datedRaces.flatMap(race => {
       const ranks = toHorsePredictionRanks(race.horse_indicators)
       const bets = buildRecommendedBetsFromRanks(ranks)
       if (bets.length === 0) return []
@@ -90,7 +90,7 @@ export async function GET(request: NextRequest) {
       period: { startDate: range.startDate, endDate: range.endDate },
       models: {
         original: modelStatistics(originalRaceStatistics),
-        openai: modelStatistics(openAiRaceStatistics),
+        indicator: modelStatistics(indicatorRaceStatistics),
       },
     }
     return NextResponse.json(response, { headers: cdnCacheHeaders(SETTLED_SUMMARY_CACHE) })

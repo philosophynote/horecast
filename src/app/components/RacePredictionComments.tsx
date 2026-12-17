@@ -9,7 +9,7 @@ function CommentsSection({ children }: { children: React.ReactNode }) {
   return (
     <section aria-labelledby="comments-title" className="flex flex-col gap-3.5">
       <h2 id="comments-title" className="text-xl font-bold">
-        AI予想コメント
+        予想コメント
       </h2>
       <div className="grid max-w-[920px] grid-cols-1 gap-4">{children}</div>
     </section>
@@ -30,7 +30,7 @@ export function RacePredictionCommentsSkeleton() {
     <CommentsSection>
       <div
         className="flex animate-pulse flex-col gap-3 rounded-xl border border-border bg-card p-5"
-        aria-label="AI予想コメントを読み込み中"
+        aria-label="予想コメントを読み込み中"
       >
         <div className="h-4 w-32 rounded bg-muted" />
         <div className="h-3 w-full rounded bg-muted" />
@@ -48,7 +48,7 @@ export async function RacePredictionComments({ netkeibaRaceId }: Props) {
     // 取得失敗はこの領域だけに閉じ込め、レース詳細画面は表示を続ける
     return (
       <CommentsSection>
-        <Notice>AI予想コメントを取得できませんでした</Notice>
+        <Notice>予想コメントを取得できませんでした</Notice>
       </CommentsSection>
     )
   }
@@ -56,7 +56,7 @@ export async function RacePredictionComments({ netkeibaRaceId }: Props) {
   if (result.comments.length === 0) {
     return (
       <CommentsSection>
-        <Notice>このレースのAI予想コメントはまだありません</Notice>
+        <Notice>このレースの予想コメントはまだありません</Notice>
       </CommentsSection>
     )
   }

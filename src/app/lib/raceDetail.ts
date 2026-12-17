@@ -8,7 +8,7 @@ import { type PayoutForStatistics, matchBetsWithPayouts } from "@/app/lib/statis
  * 結果と払戻の並び・推奨馬券のまとめをここに集め、DB アクセスは page.tsx に置く
  */
 
-/** 推奨馬券の表示用。保存行でも OpenAI の順位から組み立てた行でも同じ形 */
+/** 推奨馬券の表示用。保存行でもAI予想の順位から組み立てた行でも同じ形 */
 export type RecommendedBetDisplay = Pick<RecommendedBet, "bet_type" | "numbers" | "payout" | "bet">
 
 export const PREDICTION_MARKS = ["◎", "○", "▲", "△"] as const
@@ -23,8 +23,8 @@ export function buildOriginalMarks(predicts: Pick<Predict, "horse_number" | "sco
   )
 }
 
-/** OpenAI: rank 1〜4 だけに印を付ける */
-export function buildOpenAiMarks(ranks: HorsePredictionRank[]): MarkMap {
+/** AI予想: rank 1〜4 だけに印を付ける */
+export function buildIndicatorMarks(ranks: HorsePredictionRank[]): MarkMap {
   const marks: MarkMap = new Map()
   for (const item of ranks) {
     const mark = PREDICTION_MARKS[item.rank - 1]
@@ -41,9 +41,9 @@ export function topPickOf(marks: MarkMap): number | null {
 }
 
 /** 両モデルの◎が同じ馬番ならその馬番 */
-export function agreedTopPick(original: MarkMap, openAi: MarkMap): number | null {
+export function agreedTopPick(original: MarkMap, indicator: MarkMap): number | null {
   const a = topPickOf(original)
-  const b = topPickOf(openAi)
+  const b = topPickOf(indicator)
   return a !== null && a === b ? a : null
 }
 
@@ -86,13 +86,13 @@ export function buildVerdictRows(
   return rows
 }
 
-/** 結果表の AI印 列: 「独自◎ OpenAI○」。どちらも無ければ空文字 */
-export function aiMarksForHorse(horseNumber: number, original: MarkMap, openAi: MarkMap): string {
+/** 結果表の AI印 列: 「独自◎ AI予想○」。どちらも無ければ空文字 */
+export function aiMarksForHorse(horseNumber: number, original: MarkMap, indicator: MarkMap): string {
   const parts: string[] = []
   const o = original.get(horseNumber)
-  const a = openAi.get(horseNumber)
+  const a = indicator.get(horseNumber)
   if (o) parts.push(`独自${o}`)
-  if (a) parts.push(`OpenAI${a}`)
+  if (a) parts.push(`AI予想${a}`)
   return parts.join(" ")
 }
 
@@ -213,17 +213,17 @@ export function groupBetsForDisplay(bets: RecommendedBetDisplay[]): BetGroup[] {
     }))
 }
 
-export type BetModel = "original" | "openai"
+export type BetModel = "original" | "indicator"
 
 /** その払戻行を AI が買って的中したモデル */
 export function payoutHitModels(
   payout: PayoutForStatistics,
   originalBets: Pick<RecommendedBet, "bet_type" | "numbers" | "bet">[],
-  openAiBets: Pick<RecommendedBet, "bet_type" | "numbers" | "bet">[],
+  indicatorBets: Pick<RecommendedBet, "bet_type" | "numbers" | "bet">[],
 ): BetModel[] {
   const models: BetModel[] = []
   if (matchBetsWithPayouts(originalBets, [payout]).some((result) => result.isHit)) models.push("original")
-  if (matchBetsWithPayouts(openAiBets, [payout]).some((result) => result.isHit)) models.push("openai")
+  if (matchBetsWithPayouts(indicatorBets, [payout]).some((result) => result.isHit)) models.push("indicator")
   return models
 }
 

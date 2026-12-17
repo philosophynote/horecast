@@ -4,20 +4,20 @@ import { type BetModel, type RecommendedBetDisplay, payoutHitModels, sortPayouts
 type PayoutTableProps = {
   payouts: Pick<Payout, "id" | "bet_type" | "numbers" | "payout">[]
   originalBets: RecommendedBetDisplay[]
-  openAiBets: RecommendedBetDisplay[]
+  indicatorBets: RecommendedBetDisplay[]
 }
 
-const MODEL_LABEL: Record<BetModel, string> = { original: "独自", openai: "OpenAI" }
+const MODEL_LABEL: Record<BetModel, string> = { original: "独自", indicator: "AI予想" }
 
 /** 払戻。AI が買って的中した行に印を付ける */
-export function PayoutTable({ payouts, originalBets, openAiBets }: PayoutTableProps) {
+export function PayoutTable({ payouts, originalBets, indicatorBets }: PayoutTableProps) {
   const rows = sortPayouts(payouts)
   return (
     <div className="rounded-xl border border-border bg-card p-5">
       <h2 className="mb-2 text-lg font-bold">払戻</h2>
       <div role="table" aria-label="払戻">
         {rows.map((payout) => {
-          const hits = payoutHitModels(payout, originalBets, openAiBets)
+          const hits = payoutHitModels(payout, originalBets, indicatorBets)
           return (
             <div
               key={payout.id}
