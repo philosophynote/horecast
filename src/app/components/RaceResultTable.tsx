@@ -5,7 +5,7 @@ import { FrameNumber } from "./FrameNumber"
 type RaceResultTableProps = {
   results: Pick<Result, "id" | "rank" | "frame_number" | "horse_number" | "horse_name" | "favorite" | "odds">[]
   originalMarks: MarkMap
-  openAiMarks: MarkMap
+  indicatorMarks: MarkMap
   /** 表示する頭数。既定は上位5頭 */
   limit?: number
 }
@@ -13,7 +13,7 @@ type RaceResultTableProps = {
 const ROW_CLASS = "grid grid-cols-[32px_36px_minmax(0,1fr)_56px_56px_minmax(0,1fr)] items-center gap-2.5"
 
 /** レース結果。上位5頭と AI の印 */
-export function RaceResultTable({ results, originalMarks, openAiMarks, limit = 5 }: RaceResultTableProps) {
+export function RaceResultTable({ results, originalMarks, indicatorMarks, limit = 5 }: RaceResultTableProps) {
   const rows = topResults(results, limit)
   return (
     <div className="rounded-xl border border-border bg-card p-5">
@@ -51,7 +51,7 @@ export function RaceResultTable({ results, originalMarks, openAiMarks, limit = 5
               {result.odds != null ? result.odds.toFixed(1) : "—"}
             </span>
             <span role="cell" className="text-xs text-primary">
-              {aiMarksForHorse(result.horse_number, originalMarks, openAiMarks)}
+              {aiMarksForHorse(result.horse_number, originalMarks, indicatorMarks)}
             </span>
           </div>
         ))}

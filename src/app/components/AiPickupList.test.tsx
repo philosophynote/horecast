@@ -13,7 +13,7 @@ const race: RaceListItem = {
   raceTime: "2026-10-10T15:35:00.000Z",
   hasPrediction: true,
   originalPick: { horseNumber: 9, bracketNumber: 5, horseName: "オボロヅキ" },
-  openAiPick: { horseNumber: 9, bracketNumber: 5, horseName: "オボロヅキ" },
+  indicatorPick: { horseNumber: 9, bracketNumber: 5, horseName: "オボロヅキ" },
   isSettled: false,
   bet: null,
   pickup: {

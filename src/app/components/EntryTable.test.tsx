@@ -116,7 +116,7 @@ test("◎の行は強調し、印の無い馬は · を出す", () => {
         { horse_number: 2, score: 90 },
         { horse_number: 1, score: 50 },
       ]}
-      openAiPredictionRanks={[{ horseNumber: 3, rank: 1 }]}
+      indicatorPredictionRanks={[{ horseNumber: 3, rank: 1 }]}
     />,
   )
   expect(html.match(/<tr class="[^"]*bg-accent/g)).toHaveLength(2)

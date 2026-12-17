@@ -20,19 +20,19 @@ import { formatSignedYen } from "@/app/lib/signedFormat"
 
 const CHART_CONFIG = {
   original: { label: "独自予想", color: "var(--primary)" },
-  openai: { label: "OpenAI", color: "var(--slow)" },
+  indicator: { label: "AI予想", color: "var(--slow)" },
 } satisfies ChartConfig
 
 type CumulativeProfitChartProps = {
   original: CumulativePoint[]
-  openai: CumulativePoint[]
+  indicator: CumulativePoint[]
   /** 太く描くモデル */
   activeModel: StatisticsModel
 }
 
 /** 累積収支の推移。開催日ごとの累積を2モデル並べる */
-export function CumulativeProfitChart({ original, openai, activeModel }: CumulativeProfitChartProps) {
-  const data = mergeCumulativeSeries(original, openai)
+export function CumulativeProfitChart({ original, indicator, activeModel }: CumulativeProfitChartProps) {
+  const data = mergeCumulativeSeries(original, indicator)
   const ticks = thinDateTicks(data.map((point) => point.date))
 
   return (
@@ -96,11 +96,11 @@ export function CumulativeProfitChart({ original, openai, activeModel }: Cumulat
               isAnimationActive={false}
             />
             <Line
-              dataKey="openai"
+              dataKey="indicator"
               type="monotone"
-              stroke="var(--color-openai)"
-              strokeWidth={activeModel === "openai" ? 3 : 1.5}
-              strokeOpacity={activeModel === "openai" ? 1 : 0.55}
+              stroke="var(--color-indicator)"
+              strokeWidth={activeModel === "indicator" ? 3 : 1.5}
+              strokeOpacity={activeModel === "indicator" ? 1 : 0.55}
               dot={false}
               isAnimationActive={false}
             />

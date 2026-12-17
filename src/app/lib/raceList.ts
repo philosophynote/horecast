@@ -47,12 +47,12 @@ export type RaceListItem = {
   distance: number
   /** ISO 文字列。保存値そのまま（JST 壁時計を UTC として） */
   raceTime: string | null
-  /** 独自予想か OpenAI のどちらかの予想がある */
+  /** 独自予想か AI予想のどちらかの予想がある */
   hasPrediction: boolean
   /** 独自予想の◎。Predict の score 最大（同点は馬番が小さい方） */
   originalPick: RacePick | null
-  /** OpenAI の◎。最新 logic_version の rank 1 */
-  openAiPick: RacePick | null
+  /** AI予想の◎。最新 logic_version の rank 1 */
+  indicatorPick: RacePick | null
   /** Payout がある */
   isSettled: boolean
   /** 独自予想の推奨馬券。無ければ null */
@@ -152,7 +152,7 @@ function originalPickOf(race: RaceListSource): RacePick | null {
   return toPick(race, best.horse_number)
 }
 
-function openAiPickOf(race: RaceListSource): RacePick | null {
+function indicatorPickOf(race: RaceListSource): RacePick | null {
   const first = toHorsePredictionRanks(race.horse_indicators).find((rank) => rank.rank === 1)
   return first ? toPick(race, first.horseNumber) : null
 }
@@ -185,7 +185,7 @@ export type RaceListBuild = {
 export function toRaceListItem(race: RaceListSource): RaceListBuild {
   const isSettled = race.payouts.length > 0
   const originalPick = originalPickOf(race)
-  const openAiPick = openAiPickOf(race)
+  const indicatorPick = indicatorPickOf(race)
 
   let bet: RaceBetSummary | null = null
   let statistics: BetStatistics | null = null
@@ -201,7 +201,7 @@ export function toRaceListItem(race: RaceListSource): RaceListBuild {
   }
 
   const agreed =
-    originalPick !== null && openAiPick !== null && originalPick.horseNumber === openAiPick.horseNumber
+    originalPick !== null && indicatorPick !== null && originalPick.horseNumber === indicatorPick.horseNumber
 
   return {
     item: {
@@ -212,9 +212,9 @@ export function toRaceListItem(race: RaceListSource): RaceListBuild {
       courseType: race.course_type,
       distance: race.distance,
       raceTime: race.race_time ? race.race_time.toISOString() : null,
-      hasPrediction: originalPick !== null || openAiPick !== null,
+      hasPrediction: originalPick !== null || indicatorPick !== null,
       originalPick,
-      openAiPick,
+      indicatorPick,
       isSettled,
       bet,
       pickup: agreed ? pickupOf(race, originalPick.horseNumber) : null,

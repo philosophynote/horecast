@@ -131,9 +131,9 @@ describe("表示用", () => {
       [{ date: "2026-10-04", races: 1, dailyProfit: -200, cumulativeProfit: -200 }],
     )
     expect(merged).toEqual([
-      { date: "2026-10-03", original: 100, openai: null },
-      { date: "2026-10-04", original: 100, openai: -200 },
-      { date: "2026-10-10", original: 150, openai: -200 },
+      { date: "2026-10-03", original: 100, indicator: null },
+      { date: "2026-10-04", original: 100, indicator: -200 },
+      { date: "2026-10-10", original: 150, indicator: -200 },
     ])
   })
 

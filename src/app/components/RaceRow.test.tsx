@@ -13,7 +13,7 @@ const item = (overrides: Partial<RaceListItem> = {}): RaceListItem => ({
   raceTime: "2026-10-10T15:45:00.000Z",
   hasPrediction: true,
   originalPick: { horseNumber: 5, bracketNumber: 3, horseName: "ハヤテノシンゲン" },
-  openAiPick: { horseNumber: 5, bracketNumber: 3, horseName: "ハヤテノシンゲン" },
+  indicatorPick: { horseNumber: 5, bracketNumber: 3, horseName: "ハヤテノシンゲン" },
   isSettled: false,
   bet: { investment: 1600, payout: 0, isHit: false },
   pickup: null,
@@ -45,7 +45,7 @@ test("的中は払戻額を出し、不的中は ¥0", () => {
 test("次に発走はバッジ、予想が無ければ予想未生成", () => {
   expect(renderToStaticMarkup(<RaceRow item={item()} status="next" />)).toContain("次に発走")
   const none = renderToStaticMarkup(
-    <RaceRow item={item({ originalPick: null, openAiPick: null, hasPrediction: false, bet: null })} status="upcoming" />,
+    <RaceRow item={item({ originalPick: null, indicatorPick: null, hasPrediction: false, bet: null })} status="upcoming" />,
   )
   expect(none).toContain("予想未生成")
   expect(none).not.toContain("bg-frame-")

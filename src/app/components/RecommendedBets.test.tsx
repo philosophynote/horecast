@@ -17,16 +17,16 @@ const original: RecommendedBetSection = {
   ],
 }
 
-const openAi: RecommendedBetSection = {
-  key: "openai",
-  title: "OpenAI",
+const indicator: RecommendedBetSection = {
+  key: "indicator",
+  title: "AI予想",
   summary: null,
   groups: [],
-  emptyMessage: "OpenAIの予想データはまだ登録されていません",
+  emptyMessage: "AI予想のデータはまだ登録されていません",
 }
 
 test("先頭のモデルを選んだ状態で、投資・払戻・収支・回収率と買い目を出す", () => {
-  const html = renderToStaticMarkup(<RecommendedBets isSettled sections={[original, openAi]} brackets={brackets} />)
+  const html = renderToStaticMarkup(<RecommendedBets isSettled sections={[original, indicator]} brackets={brackets} />)
   expect(html).toContain('aria-pressed="true"')
   expect(html).toContain("¥800")
   expect(html).toContain("¥1,290")
@@ -52,6 +52,6 @@ test("確定前は払戻・収支・回収率が — で、買い目は発走前
 })
 
 test("推奨馬券が無いモデルは案内文", () => {
-  const html = renderToStaticMarkup(<RecommendedBets isSettled sections={[openAi]} brackets={brackets} />)
-  expect(html).toContain("OpenAIの予想データはまだ登録されていません")
+  const html = renderToStaticMarkup(<RecommendedBets isSettled sections={[indicator]} brackets={brackets} />)
+  expect(html).toContain("AI予想のデータはまだ登録されていません")
 })
