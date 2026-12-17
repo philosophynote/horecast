@@ -64,6 +64,7 @@ Cloudflare Workers で配信する（OpenNext の `@opennextjs/cloudflare`）。
 - 全モデルが自動採番のIDとタイムスタンプを持つ
 - レースにはAI予想（`Predict` / `HorseIndicator`）と推奨馬券（`RecommendedBet`）が紐づく
 - `HorseTimeIndex` はpredictorが生成する走破タイム指数。`Race` にない過去レースも持つため外部キーはなく、`netkeiba_race_id` で結合する
+- `RacePredictionComment` はpredictorの `race_comment_batch` が書くLLMの予想コメント。`picks`（jsonb）にOpenAI自身の印（`[{horse_number, mark}]` を◎○▲△の強い順）を持つ。`race-comment-v3` から入り、それより前の行は空配列
 - `JockeyRacecourseRecord` はpredictorが集計する騎手成績（騎手 × 期間 × 競馬場 × 芝ダ × 距離帯）。`racecourse` / `surface` は `Race.track` / `Race.course_type` と同じ表記で、画面はレースの値をそのまま検索キーに使う。率は保存せず `rides` と各着数から計算する
 - レースデータは外部ソース（netkeibaのID）を参照して取り込む
 
