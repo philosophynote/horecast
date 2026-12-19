@@ -199,7 +199,6 @@ function pickupOf(race: RaceListSource, agreement: PickAgreement): RacePickup | 
     base_ability: indicator.base_ability,
     condition_fit: indicator.condition_fit,
     pace_fit: null,
-    freshness: null,
     history_count: indicator.history_count,
     time_index_recent: indicator.time_index_recent,
   })

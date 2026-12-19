@@ -34,7 +34,6 @@ const indicator = (horseNumber: number, timeIndexRecent: unknown) =>
     base_ability: 85,
     condition_fit: 55,
     pace_fit: 45,
-    freshness: { days_since_last_race: 21 },
     history_count: 3,
     time_index_recent: timeIndexRecent,
   })
@@ -62,7 +61,7 @@ test("指標は5段目盛りとラベルで出し、前走の指数と信頼度�
   expect(html).toContain('aria-label="地力：最上位（5段中5）"')
   expect(html).toContain('aria-label="条件適性：標準（5段中3）"')
   expect(html).toContain('aria-label="展開適性：中立（5段中3）"')
-  expect(html).toContain('aria-label="近走状態：安定（5段中4）"')
+  expect(html).not.toContain("近走状態")
   expect(html).toContain(">107<")
   expect(html).toContain("前走 · 信頼度低")
   expect(html).not.toContain("<details")
@@ -91,20 +90,19 @@ test("time_index_recent が空・null・不正でも落ちず、指数なしと�
   }
 })
 
-test("判断材料不足の馬と指標行が無い馬は4列をまとめて破線で出す", () => {
+test("判断材料不足の馬と指標行が無い馬は3列をまとめて破線で出す", () => {
   const insufficient = toHorseIndicatorLabels({
     horse_number: 3,
     base_ability: null,
     condition_fit: null,
     pace_fit: null,
-    freshness: null,
     history_count: 0,
     time_index_recent: [],
   })
   const html = renderToStaticMarkup(
     <EntryTable entries={[entry(3), entry(4)]} predicts={[]} indicators={[insufficient]} />,
   )
-  expect(html.match(/colspan="4"/gi)).toHaveLength(2)
+  expect(html.match(/colspan="3"/gi)).toHaveLength(2)
   expect(html).toContain("判断材料不足 · 国内の出走履歴がありません")
 })
 

@@ -1,7 +1,6 @@
 import type { IndicatorLabel } from "@/app/lib/indicatorLabels"
 import {
   METER_PIP_COUNT,
-  type MeterLevelCount,
   type MeterTone,
   meterFilledCount,
   meterTone,
@@ -11,8 +10,6 @@ type IndicatorMeterProps = {
   /** 指標名（地力・条件適性など） */
   name: string
   indicator: IndicatorLabel
-  /** 指標の段数。近走状態だけ4 */
-  levelCount?: MeterLevelCount
   className?: string
 }
 
@@ -29,7 +26,7 @@ const LABEL_CLASS: Record<MeterTone, string> = {
 }
 
 /** AI指標の5段目盛り。判断材料不足は破線のチップにする */
-export function IndicatorMeter({ name, indicator, levelCount = 5, className = "" }: IndicatorMeterProps) {
+export function IndicatorMeter({ name, indicator, className = "" }: IndicatorMeterProps) {
   if (indicator.level === null) {
     return (
       <span
@@ -40,7 +37,7 @@ export function IndicatorMeter({ name, indicator, levelCount = 5, className = ""
     )
   }
 
-  const filled = meterFilledCount(indicator.level, levelCount)
+  const filled = meterFilledCount(indicator.level)
   const tone = meterTone(indicator.level)
 
   return (
