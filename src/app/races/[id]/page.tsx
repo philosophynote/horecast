@@ -143,7 +143,7 @@ export default async function RacePage({ params }: PageProps) {
   })
   const betSections: RecommendedBetSection[] = [
     betSection("original", "独自予想", "独自予想の推奨馬券はまだ登録されていません"),
-    betSection("indicator", "AI予想", "AI予想のデータはまだ登録されていません"),
+    betSection("indicator", "指標予想", "指標予想のデータはまだ登録されていません"),
     betSection("openai", "OpenAI", "OpenAIの印はまだありません"),
   ]
 
@@ -163,7 +163,7 @@ export default async function RacePage({ params }: PageProps) {
         agreement={topPickAgreement(marks)}
         cards={[
           { title: "独自予想", engine: "独自予想モデル", rows: buildVerdictRows(originalMarks, race.entries, indicators) },
-          { title: "AI予想", engine: "ルールベース指標", rows: buildVerdictRows(indicatorMarks, race.entries, indicators) },
+          { title: "指標予想", engine: "ルールベース指標", rows: buildVerdictRows(indicatorMarks, race.entries, indicators) },
           { title: "OpenAI", engine: "LLMの見立て", rows: buildVerdictRows(openAiMarks, race.entries, indicators) },
         ]}
       />

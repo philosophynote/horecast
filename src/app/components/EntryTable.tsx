@@ -130,7 +130,7 @@ function JockeyRecordFootnote({ summary }: { summary: JockeyRecordSummary }) {
   )
 }
 
-/** 出馬表とAI指標 */
+/** 出馬表と指標 */
 export function EntryTable({
   entries,
   predicts,
@@ -165,7 +165,7 @@ export function EntryTable({
     <section aria-labelledby="entries-title" className="rounded-xl border border-border bg-card">
       <div className="flex flex-wrap items-baseline justify-between gap-3 px-5 pb-1.5 pt-4">
         <h2 id="entries-title" className="text-xl font-bold">
-          出馬表とAI指標
+          出馬表と指標
         </h2>
         {showIndicators && (
           <div className="flex flex-wrap items-center gap-3.5 text-xs text-muted-foreground">
@@ -191,7 +191,7 @@ export function EntryTable({
               <TableHead className="w-8">枠</TableHead>
               <TableHead className="w-14">馬番</TableHead>
               <TableHead className="w-14 text-center">独自</TableHead>
-              <TableHead className="w-16 text-center">AI予想</TableHead>
+              <TableHead className="w-16 text-center">指標予想</TableHead>
               <TableHead className="w-16 text-center">OpenAI</TableHead>
               <TableHead className="min-w-[170px]">馬名</TableHead>
               <TableHead className={showJockeyRecords ? "min-w-[230px]" : "min-w-[120px]"}>騎手 · 斤量</TableHead>

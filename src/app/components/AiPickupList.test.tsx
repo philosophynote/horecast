@@ -31,7 +31,7 @@ test("本命一致のレースをカードで出す", () => {
   const html = renderToStaticMarkup(<AiPickupList races={[race]} />)
   expect(html).toContain('href="/races/7"')
   expect(html).toContain("京都 11R · 15:35発走")
-  expect(html).toContain("独自・AI予想 本命一致")
+  expect(html).toContain("独自・指標予想 本命一致")
   expect(html).toContain("オボロヅキ")
   expect(html).toContain("bg-frame-5")
   expect(html).toContain("上位")
@@ -46,5 +46,5 @@ test("該当が無ければ案内文", () => {
 
 test("3モデルとも一致すればそう書く", () => {
   expect(pickupBadgeLabel({ models: ["original", "indicator", "openai"] })).toBe("3モデル本命一致")
-  expect(pickupBadgeLabel({ models: ["indicator", "openai"] })).toBe("AI予想・OpenAI 本命一致")
+  expect(pickupBadgeLabel({ models: ["indicator", "openai"] })).toBe("指標予想・OpenAI 本命一致")
 })

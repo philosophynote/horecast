@@ -43,7 +43,7 @@ test("4頭未満でも存在する順位だけで馬券を作る", () => {
   ])
 })
 
-test("公式配当から購入額に応じたAI予想の馬券の払戻額を計算する", () => {
+test("公式配当から購入額に応じた指標予想の馬券の払戻額を計算する", () => {
   const bets = buildRecommendedBetsFromRanks([
     { horseNumber: 7, rank: 1 },
     { horseNumber: 3, rank: 2 },

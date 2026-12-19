@@ -25,7 +25,7 @@ const LABEL_CLASS: Record<MeterTone, string> = {
   muted: "text-muted-foreground",
 }
 
-/** AI指標の5段目盛り。判断材料不足は破線のチップにする */
+/** 指標の5段目盛り。判断材料不足は破線のチップにする */
 export function IndicatorMeter({ name, indicator, className = "" }: IndicatorMeterProps) {
   if (indicator.level === null) {
     return (

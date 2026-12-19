@@ -19,7 +19,7 @@ import { TrackBreakdown } from "./TrackBreakdown"
 
 const MODEL_TABS: { value: StatisticsModel; label: string; lineClass: string }[] = [
   { value: "original", label: "独自予想モデル", lineClass: "bg-primary" },
-  { value: "indicator", label: "AI予想モデル", lineClass: "bg-slow" },
+  { value: "indicator", label: "指標予想モデル", lineClass: "bg-slow" },
   { value: "openai", label: "OpenAIモデル", lineClass: "bg-chart-3" },
 ]
 

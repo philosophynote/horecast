@@ -21,7 +21,7 @@ test("券種を定番順に並べ、AI が買って的中した行に印を付�
   expect(types).toEqual(["単勝", "複勝", "ワイド"])
   expect(html).toContain("¥690")
   expect(html).toContain("独自的中")
-  expect(html).toContain("AI予想的中")
+  expect(html).toContain("指標予想的中")
   expect(html).toContain("OpenAI的中")
   expect(html.match(/的中/g)).toHaveLength(3)
 })
