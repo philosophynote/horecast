@@ -10,7 +10,7 @@ import {
 export type HorseIndicatorLabelsResult = {
   /** 馬番順の表示用ラベル。未生成・取得失敗時は空配列 */
   indicators: HorseIndicatorLabels[]
-  /** AI予想の順位。順位を算出できた馬だけを含む */
+  /** ルールベースの順位。順位を算出できた馬だけを含む */
   predictionRanks: HorsePredictionRank[]
   /** 表示対象とした生成バージョン */
   logicVersion: string | null
@@ -32,7 +32,7 @@ const EMPTY_RESULT: HorseIndicatorLabelsResult = {
 }
 
 /**
- * 出馬表に表示する馬ごとのAI指標ラベルを取得する。
+ * 出馬表に表示する馬ごとの指標ラベルを取得する。
  * 指標が未生成、あるいは取得に失敗してもレース詳細画面を落とさず、ラベル無しとして扱う。
  */
 async function getHorseIndicatorLabelsByWhere(

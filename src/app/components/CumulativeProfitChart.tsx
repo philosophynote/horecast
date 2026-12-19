@@ -21,7 +21,7 @@ import { formatSignedYen } from "@/app/lib/signedFormat"
 
 const CHART_CONFIG = {
   original: { label: "独自予想", color: "var(--primary)" },
-  indicator: { label: "AI予想", color: "var(--slow)" },
+  indicator: { label: "ルールベース", color: "var(--slow)" },
   openai: { label: "OpenAI", color: "var(--chart-3)" },
 } satisfies ChartConfig
 

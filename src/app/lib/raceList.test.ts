@@ -75,7 +75,7 @@ const openAiComment = (picks: { horse_number: number; mark: string }[]): RaceLis
 })
 
 describe("toRaceListItem の◎", () => {
-  test("独自予想は score 最大、AI予想は rank 1。馬名と枠番は出走表から引く", () => {
+  test("独自予想は score 最大、ルールベースは rank 1。馬名と枠番は出走表から引く", () => {
     const { item } = toRaceListItem(race())
     expect(item.originalPick).toEqual({ horseNumber: 5, bracketNumber: 3, horseName: "ハヤテノシンゲン" })
     expect(item.indicatorPick).toEqual({ horseNumber: 5, bracketNumber: 3, horseName: "ハヤテノシンゲン" })
@@ -87,14 +87,14 @@ describe("toRaceListItem の◎", () => {
     expect(item.originalPick?.horseNumber).toBe(3)
   })
 
-  test("Predict が無ければ独自予想は null。AI予想だけでも生成済み扱い", () => {
+  test("Predict が無ければ独自予想は null。ルールベースだけでも生成済み扱い", () => {
     const { item } = toRaceListItem(race({ predicts: [] }))
     expect(item.originalPick).toBeNull()
     expect(item.indicatorPick?.horseNumber).toBe(5)
     expect(item.hasPrediction).toBe(true)
   })
 
-  test("HorseIndicator が無い、または rank が全部 null なら AI予想は null", () => {
+  test("HorseIndicator が無い、または rank が全部 null ならルールベースは null", () => {
     expect(toRaceListItem(race({ horse_indicators: [] })).item.indicatorPick).toBeNull()
     expect(
       toRaceListItem(race({ horse_indicators: [indicator(5, null), indicator(3, null)] })).item.indicatorPick,
@@ -188,7 +188,7 @@ describe("toRaceListItem の pickup", () => {
     expect(item.pickup?.isUnanimous).toBe(true)
   })
 
-  test("独自とAI予想が違っても、OpenAI がどちらかと一致すれば付ける", () => {
+  test("独自とルールベースが違っても、OpenAI がどちらかと一致すれば付ける", () => {
     const { item } = toRaceListItem(
       race({
         horse_indicators: [indicator(3, 1), indicator(5, 2)],

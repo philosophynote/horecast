@@ -2,7 +2,7 @@ import type { RacePredictionComment } from "@prisma/client"
 import type { HorsePredictionRank } from "@/app/lib/horsePredictionRanks"
 
 /**
- * RacePredictionComment.picks（OpenAI 自身の印）を、AI予想と同じ順位の形へ変える純粋なヘルパー。
+ * RacePredictionComment.picks（OpenAI 自身の印）を、ルールベースと同じ順位の形へ変える純粋なヘルパー。
  * ◎○▲△ を 1〜4 位とみなし、推奨馬券も同じ規則で組み立てられるようにする
  */
 

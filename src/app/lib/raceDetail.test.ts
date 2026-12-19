@@ -46,7 +46,7 @@ describe("印の決定", () => {
     expect(marks.get(3)).toBe("▲")
   })
 
-  test("AI予想は rank 1〜4 だけ。5位以降は印なし", () => {
+  test("ルールベースは rank 1〜4 だけ。5位以降は印なし", () => {
     const marks = buildIndicatorMarks([
       { horseNumber: 5, rank: 1 },
       { horseNumber: 3, rank: 2 },
@@ -92,7 +92,7 @@ describe("印の決定", () => {
     const indicator = buildIndicatorMarks([{ horseNumber: 3, rank: 1 }])
     const openai = buildIndicatorMarks([{ horseNumber: 3, rank: 2 }])
     expect(aiMarksForHorse(5, { original, indicator, openai })).toBe("独自◎")
-    expect(aiMarksForHorse(3, { original, indicator, openai })).toBe("独自○ AI予想◎ OpenAI○")
+    expect(aiMarksForHorse(3, { original, indicator, openai })).toBe("独自○ ルールベース◎ OpenAI○")
     expect(aiMarksForHorse(9, { original, indicator, openai })).toBe("")
   })
 })

@@ -78,7 +78,7 @@ export async function GET(request: NextRequest) {
       .filter(race => race.recommended_bets.length > 0)
       .map(race => raceSummary(race, calculateStatistics(matchBetsWithPayouts(race.recommended_bets, race.payouts))))
 
-    // 順位から独自予想と同じ規則で馬券を組み立てて採点する（AI予想・OpenAI）
+    // 順位から独自予想と同じ規則で馬券を組み立てて採点する（ルールベース・OpenAI）
     const rankedRaceStatistics = (ranksOf: (race: RaceRow) => HorsePredictionRank[]) =>
       datedRaces.flatMap(race => {
         const bets = buildRecommendedBetsFromRanks(ranksOf(race))

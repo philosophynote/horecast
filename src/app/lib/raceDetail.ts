@@ -8,7 +8,7 @@ import { type PayoutForStatistics, matchBetsWithPayouts } from "@/app/lib/statis
  * 結果と払戻の並び・推奨馬券のまとめをここに集め、DB アクセスは page.tsx に置く
  */
 
-/** 推奨馬券の表示用。保存行でもAI予想の順位から組み立てた行でも同じ形 */
+/** 推奨馬券の表示用。保存行でもルールベースの順位から組み立てた行でも同じ形 */
 export type RecommendedBetDisplay = Pick<RecommendedBet, "bet_type" | "numbers" | "payout" | "bet">
 
 export const PREDICTION_MARKS = ["◎", "○", "▲", "△"] as const
@@ -23,7 +23,7 @@ export function buildOriginalMarks(predicts: Pick<Predict, "horse_number" | "sco
   )
 }
 
-/** AI予想・OpenAI: rank 1〜4 だけに印を付ける */
+/** ルールベース・OpenAI: rank 1〜4 だけに印を付ける */
 export function buildIndicatorMarks(ranks: HorsePredictionRank[]): MarkMap {
   const marks: MarkMap = new Map()
   for (const item of ranks) {
@@ -42,13 +42,13 @@ export function topPickOf(marks: MarkMap): number | null {
 
 export type BetModel = "original" | "indicator" | "openai"
 
-/** 表示の並び順。独自予想 → AI予想 → OpenAI */
+/** 表示の並び順。独自予想 → ルールベース → OpenAI */
 export const BET_MODELS: readonly BetModel[] = ["original", "indicator", "openai"]
 
 /** 印や的中の短い名前 */
 export const BET_MODEL_SHORT_LABELS: Record<BetModel, string> = {
   original: "独自",
-  indicator: "AI予想",
+  indicator: "ルールベース",
   openai: "OpenAI",
 }
 
@@ -129,7 +129,7 @@ export function buildVerdictRows(
   return rows
 }
 
-/** 結果表の AI印 列: 「独自◎ AI予想○ OpenAI▲」。どれも無ければ空文字 */
+/** 結果表の AI印 列: 「独自◎ ルールベース○ OpenAI▲」。どれも無ければ空文字 */
 export function aiMarksForHorse(horseNumber: number, marks: ModelMarks): string {
   return BET_MODELS.flatMap((model) => {
     const mark = marks[model]?.get(horseNumber)

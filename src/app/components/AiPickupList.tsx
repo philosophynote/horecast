@@ -21,7 +21,7 @@ export function AiPickupList({ races }: AiPickupListProps) {
         <h2 id="pickup-title" className="text-lg font-bold">
           AIピックアップ
         </h2>
-        <span className="text-[13px] text-muted-foreground">独自予想・AI予想・OpenAI のうち2つ以上の本命が一致した発走前のレース</span>
+        <span className="text-[13px] text-muted-foreground">独自予想・ルールベース・OpenAI のうち2つ以上の本命が一致した発走前のレース</span>
       </div>
       {races.length === 0 ? (
         <p className="text-sm text-muted-foreground">本命が一致した発走前のレースはありません</p>
