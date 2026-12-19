@@ -121,13 +121,12 @@ test("保存順に関わらず新しい走を先頭に並べ、最大5走に絞�
   ])
 })
 
-test("toHorseIndicatorLabels は直近指数を持ち、既存の4指標ラベルは変わらない", () => {
+test("toHorseIndicatorLabels は直近指数を持ち、既存の3指標ラベルは変わらない", () => {
   const base = {
     horse_number: 3,
     base_ability: 85,
     condition_fit: 55,
     pace_fit: 30,
-    freshness: { days_since_last_race: 21 },
     history_count: 4,
   }
 
@@ -153,7 +152,6 @@ test("toHorseIndicatorLabels は直近指数を持ち、既存の4指標ラベ�
     expect(labels.ability).toEqual({ label: "最上位", level: 0 })
     expect(labels.conditionFit).toEqual({ label: "標準", level: 2 })
     expect(labels.paceFit).toEqual({ label: "やや不利", level: 3 })
-    expect(labels.freshness).toEqual({ label: "安定", level: 1 })
     expect(labels.isInsufficient).toBe(false)
   }
 })
@@ -164,11 +162,25 @@ test("履歴が無い馬は直近指数があっても判断材料不足の判�
     base_ability: null,
     condition_fit: null,
     pace_fit: null,
-    freshness: null,
     history_count: 0,
     time_index_recent: null,
   })
 
   expect(labels.isInsufficient).toBe(true)
   expect(labels.recentTimeIndexes).toEqual([])
+})
+
+test("地力だけ算出できない馬は地力を判断材料不足とし、ほかの指標は出す", () => {
+  const labels = toHorseIndicatorLabels({
+    horse_number: 2,
+    base_ability: null,
+    condition_fit: 70,
+    pace_fit: 40,
+    history_count: 12,
+    time_index_recent: [],
+  })
+
+  expect(labels.ability).toEqual({ label: "判断材料不足", level: null })
+  expect(labels.conditionFit).toEqual({ label: "やや高い", level: 1 })
+  expect(labels.isInsufficient).toBe(false)
 })

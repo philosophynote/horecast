@@ -46,7 +46,6 @@ async function getHorseIndicatorLabelsByWhere(
         base_ability: true,
         condition_fit: true,
         pace_fit: true,
-        freshness: true,
         history_count: true,
         time_index_recent: true,
         expected_pace: true,

@@ -42,7 +42,7 @@ type Props = {
   jockeyRecords?: JockeyRecordSummary | null
 }
 
-const INDICATOR_COLUMNS = ["地力", "条件適性", "展開適性", "近走状態"] as const
+const INDICATOR_COLUMNS = ["地力", "条件適性", "展開適性"] as const
 
 function Mark({ mark }: { mark: string | undefined }) {
   if (!mark) return <span className="text-border">·</span>
@@ -268,9 +268,6 @@ export function EntryTable({
                         </TableCell>
                         <TableCell>
                           <IndicatorMeter name="展開適性" indicator={labels.paceFit} />
-                        </TableCell>
-                        <TableCell>
-                          <IndicatorMeter name="近走状態" indicator={labels.freshness} levelCount={4} />
                         </TableCell>
                       </>
                     ))}

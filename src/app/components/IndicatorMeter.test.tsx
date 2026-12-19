@@ -26,13 +26,6 @@ test("下位は1つだけ塗り、残りは線の色にする", () => {
   expect(html).toContain("bg-border")
 })
 
-test("4段の近走状態は最悪でも2つ塗る", () => {
-  const html = renderToStaticMarkup(
-    <IndicatorMeter name="近走状態" indicator={{ label: "やや不安", level: 3 }} levelCount={4} />,
-  )
-  expect(countFilled(html)).toBe(2)
-})
-
 test("判断材料不足は破線のチップにして目盛りを出さない", () => {
   const html = renderToStaticMarkup(
     <IndicatorMeter name="地力" indicator={{ label: INSUFFICIENT_LABEL, level: null }} />,
