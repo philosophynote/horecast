@@ -14,6 +14,7 @@ const item = (overrides: Partial<RaceListItem> = {}): RaceListItem => ({
   hasPrediction: true,
   originalPick: { horseNumber: 5, bracketNumber: 3, horseName: "ハヤテノシンゲン" },
   indicatorPick: { horseNumber: 5, bracketNumber: 3, horseName: "ハヤテノシンゲン" },
+  openAiPick: null,
   isSettled: false,
   bet: { investment: 1600, payout: 0, isHit: false },
   pickup: null,

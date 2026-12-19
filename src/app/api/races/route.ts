@@ -7,6 +7,7 @@ import {
   raceDayRange,
 } from '@/app/lib/raceList';
 import { cdnCacheHeaders, raceListCachePolicy } from '@/app/lib/cdnCache';
+import { OPENAI_PROVIDER } from '@/app/lib/openAiPicks';
 
 type PrismaClient = ReturnType<typeof getPrisma>
 
@@ -86,6 +87,11 @@ export async function GET(request: Request) {
       },
       recommended_bets: { select: { bet_type: true, numbers: true, bet: true } },
       payouts: { select: { bet_type: true, numbers: true, payout: true } },
+      // OpenAI の印だけ。本文は一覧では使わない
+      prediction_comments: {
+        where: { provider: OPENAI_PROVIDER },
+        select: { provider: true, picks: true, generated_at: true },
+      },
     },
   });
 

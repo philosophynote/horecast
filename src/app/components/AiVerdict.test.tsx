@@ -7,17 +7,20 @@ const rows = [
   { mark: "○" as const, horseNumber: 12, bracketNumber: null, horseName: null, abilityLabel: null },
 ]
 
-test("2つのモデルの印を枠番色の馬番と馬名で並べ、本命一致を出す", () => {
+test("3つのモデルの印を枠番色の馬番と馬名で並べ、本命一致を出す", () => {
   const html = renderToStaticMarkup(
     <AiVerdict
-      agreedHorseNumber={5}
+      agreement={{ horseNumber: 5, models: ["original", "openai"], isUnanimous: false }}
       cards={[
         { title: "独自予想", engine: "独自予想モデル", rows },
-        { title: "AI予想", engine: "ルールベース指標", rows: [rows[0]] },
+        { title: "AI予想", engine: "ルールベース指標", rows: [rows[1]] },
+        { title: "OpenAI", engine: "LLMの見立て", rows: [rows[0]] },
       ]}
     />,
   )
-  expect(html).toContain("本命一致 ◎5")
+  expect(html).toContain("独自・OpenAI 本命一致 ◎5")
+  expect(html).toContain("3つのモデルの印を並べて比較")
+  expect(html).toContain("LLMの見立て")
   expect(html).toContain("bg-frame-3")
   expect(html).toContain("ハヤテノシンゲン")
   expect(html).toContain("地力 最上位")
@@ -28,7 +31,7 @@ test("2つのモデルの印を枠番色の馬番と馬名で並べ、本命一�
 test("印が無いカードは案内文、本命が違えばバッジなし", () => {
   const html = renderToStaticMarkup(
     <AiVerdict
-      agreedHorseNumber={null}
+      agreement={null}
       cards={[
         { title: "独自予想", engine: "独自予想モデル", rows },
         { title: "AI予想", engine: "ルールベース指標", rows: [] },

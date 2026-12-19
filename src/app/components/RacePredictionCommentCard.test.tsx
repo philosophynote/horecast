@@ -10,6 +10,7 @@ const base = {
   warnings: [{ code: "no_history", message: "16番は国内の出走履歴がありません。", horseNumber: "16" }],
   isPartial: true,
   generatedAt: "2026-10-09T21:40:00.000Z",
+  picks: [],
 }
 
 test("プロバイダー名・モデル・本文・注意書き・警告・生成時刻（JST）を出す", () => {
@@ -34,4 +35,26 @@ test("注意書きも警告も無ければ区切りを出さず、未知のプ�
   expect(html).not.toContain("材料少なめ")
   expect(html).not.toContain("border-t")
   expect(html).not.toContain("生成 ")
+})
+
+test("印があれば、本文の前に LLM 自身の印を強い順に出す", () => {
+  const html = renderToStaticMarkup(
+    <RacePredictionCommentCard
+      comment={{
+        ...base,
+        picks: [
+          { horseNumber: 5, mark: "◎" },
+          { horseNumber: 12, mark: "○" },
+        ],
+      }}
+    />,
+  )
+  expect(html).toContain("OpenAI自身の印")
+  expect(html.indexOf("◎")).toBeLessThan(html.indexOf("○"))
+  expect(html.indexOf("自身の印")).toBeLessThan(html.indexOf("5番は地力"))
+})
+
+test("印の無い旧版のコメントは印の行を出さない", () => {
+  const html = renderToStaticMarkup(<RacePredictionCommentCard comment={base} />)
+  expect(html).not.toContain("自身の印")
 })

@@ -123,17 +123,18 @@ describe("表示用", () => {
   })
 
   test("系列の結合は日付の和集合で、欠けた日は直前の値、始まる前は null", () => {
-    const merged = mergeCumulativeSeries(
-      [
+    const merged = mergeCumulativeSeries({
+      original: [
         { date: "2026-10-03", races: 1, dailyProfit: 100, cumulativeProfit: 100 },
         { date: "2026-10-10", races: 1, dailyProfit: 50, cumulativeProfit: 150 },
       ],
-      [{ date: "2026-10-04", races: 1, dailyProfit: -200, cumulativeProfit: -200 }],
-    )
+      indicator: [{ date: "2026-10-04", races: 1, dailyProfit: -200, cumulativeProfit: -200 }],
+      openai: [{ date: "2026-10-10", races: 2, dailyProfit: 300, cumulativeProfit: 300 }],
+    })
     expect(merged).toEqual([
-      { date: "2026-10-03", original: 100, indicator: null },
-      { date: "2026-10-04", original: 100, indicator: -200 },
-      { date: "2026-10-10", original: 150, indicator: -200 },
+      { date: "2026-10-03", original: 100, indicator: null, openai: null },
+      { date: "2026-10-04", original: 100, indicator: -200, openai: null },
+      { date: "2026-10-10", original: 150, indicator: -200, openai: 300 },
     ])
   })
 

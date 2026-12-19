@@ -82,6 +82,17 @@ export function RacePredictionCommentCard({ comment }: { comment: RacePrediction
           <span className="rounded-md border border-warning px-2 text-xs text-warning">材料少なめ</span>
         )}
       </div>
+      {comment.picks.length > 0 && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+          <span className="text-xs text-muted-foreground">{providerName(comment.provider)}自身の印</span>
+          {comment.picks.map((pick) => (
+            <span key={pick.horseNumber} className="inline-flex items-baseline gap-1">
+              <span className={pick.mark === "◎" ? "text-primary" : "text-foreground"}>{pick.mark}</span>
+              <span className="numeric font-semibold">{pick.horseNumber}</span>
+            </span>
+          ))}
+        </div>
+      )}
       <p className="whitespace-pre-wrap text-[15px] leading-[1.85]">{comment.comment}</p>
       {hasFooter && (
         <div className="flex flex-col gap-1.5 border-t border-border pt-3 text-[13px] text-muted-foreground">

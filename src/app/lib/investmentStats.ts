@@ -6,7 +6,10 @@ import { parseRaceDateParam, raceDayRange, toStoredDateString } from "@/app/lib/
  * DB アクセスはルートに置き、ここでは prisma を import しない
  */
 
-export type StatisticsModel = "original" | "indicator"
+export type StatisticsModel = "original" | "indicator" | "openai"
+
+/** 表示と系列の並び順 */
+export const STATISTICS_MODELS: readonly StatisticsModel[] = ["original", "indicator", "openai"]
 
 /** 行ごとの betTypeStats は送らない（期間が長いと無駄が大きい） */
 export type RaceStatisticsSummary = Pick<
@@ -190,26 +193,29 @@ export function returnRateBarWidth(rate: number): number {
 
 export const RETURN_RATE_BASELINE_PERCENT = (100 / RETURN_RATE_BAR_MAX) * 100
 
-export type CumulativeSeriesPoint = {
-  date: string
-  original: number | null
-  indicator: number | null
-}
+export type CumulativeSeriesPoint = { date: string } & Record<StatisticsModel, number | null>
 
 /**
- * 2モデルの累積を日付の和集合に結合する。片方にその日が無ければ直前の累積値を引き継ぎ、
+ * モデルごとの累積を日付の和集合に結合する。そのモデルにその日が無ければ直前の累積値を引き継ぎ、
  * 系列が始まる前は null（線を描かない）
  */
-export function mergeCumulativeSeries(original: CumulativePoint[], indicator: CumulativePoint[]): CumulativeSeriesPoint[] {
-  const dates = [...new Set([...original, ...indicator].map((point) => point.date))].sort()
-  const originalByDate = new Map(original.map((point) => [point.date, point.cumulativeProfit]))
-  const indicatorByDate = new Map(indicator.map((point) => [point.date, point.cumulativeProfit]))
-  let lastOriginal: number | null = null
-  let lastIndicator: number | null = null
+export function mergeCumulativeSeries(
+  series: Partial<Record<StatisticsModel, CumulativePoint[]>>,
+): CumulativeSeriesPoint[] {
+  const all = STATISTICS_MODELS.flatMap((model) => series[model] ?? [])
+  const dates = [...new Set(all.map((point) => point.date))].sort()
+  const byDate = new Map(
+    STATISTICS_MODELS.map((model) => [
+      model,
+      new Map((series[model] ?? []).map((point) => [point.date, point.cumulativeProfit])),
+    ]),
+  )
+  const last: Record<StatisticsModel, number | null> = { original: null, indicator: null, openai: null }
   return dates.map((date) => {
-    lastOriginal = originalByDate.get(date) ?? lastOriginal
-    lastIndicator = indicatorByDate.get(date) ?? lastIndicator
-    return { date, original: lastOriginal, indicator: lastIndicator }
+    for (const model of STATISTICS_MODELS) {
+      last[model] = byDate.get(model)?.get(date) ?? last[model]
+    }
+    return { date, ...last }
   })
 }
 

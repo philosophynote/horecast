@@ -23,7 +23,7 @@ export function buildOriginalMarks(predicts: Pick<Predict, "horse_number" | "sco
   )
 }
 
-/** AI予想: rank 1〜4 だけに印を付ける */
+/** AI予想・OpenAI: rank 1〜4 だけに印を付ける */
 export function buildIndicatorMarks(ranks: HorsePredictionRank[]): MarkMap {
   const marks: MarkMap = new Map()
   for (const item of ranks) {
@@ -40,11 +40,54 @@ export function topPickOf(marks: MarkMap): number | null {
   return null
 }
 
-/** 両モデルの◎が同じ馬番ならその馬番 */
-export function agreedTopPick(original: MarkMap, indicator: MarkMap): number | null {
-  const a = topPickOf(original)
-  const b = topPickOf(indicator)
-  return a !== null && a === b ? a : null
+export type BetModel = "original" | "indicator" | "openai"
+
+/** 表示の並び順。独自予想 → AI予想 → OpenAI */
+export const BET_MODELS: readonly BetModel[] = ["original", "indicator", "openai"]
+
+/** 印や的中の短い名前 */
+export const BET_MODEL_SHORT_LABELS: Record<BetModel, string> = {
+  original: "独自",
+  indicator: "AI予想",
+  openai: "OpenAI",
+}
+
+export type ModelMarks = Partial<Record<BetModel, MarkMap>>
+
+export type TopPickAgreement = {
+  horseNumber: number
+  /** ◎が一致したモデル（BET_MODELS の順） */
+  models: BetModel[]
+  /** 印のあるモデルすべての◎が一致した */
+  isUnanimous: boolean
+}
+
+/** 2つ以上のモデルの◎が同じ馬番なら、その馬番と一致したモデル。3モデルなら一致する馬は高々1頭 */
+export function topPickAgreement(marks: ModelMarks): TopPickAgreement | null {
+  const modelsByHorse = new Map<number, BetModel[]>()
+  let modelsWithPick = 0
+  for (const model of BET_MODELS) {
+    const modelMarks = marks[model]
+    const top = modelMarks ? topPickOf(modelMarks) : null
+    if (top === null) continue
+    modelsWithPick += 1
+    modelsByHorse.set(top, [...(modelsByHorse.get(top) ?? []), model])
+  }
+  let best: TopPickAgreement | null = null
+  for (const [horseNumber, models] of modelsByHorse) {
+    if (models.length >= 2 && (best === null || models.length > best.models.length)) {
+      best = { horseNumber, models, isUnanimous: models.length === modelsWithPick }
+    }
+  }
+  return best
+}
+
+/** 「本命一致 ◎5」「独自・OpenAI 本命一致 ◎5」。全モデル一致ならモデル名を省く */
+export function formatTopPickAgreement(agreement: TopPickAgreement): string {
+  const prefix = agreement.isUnanimous
+    ? ""
+    : `${agreement.models.map((model) => BET_MODEL_SHORT_LABELS[model]).join("・")} `
+  return `${prefix}本命一致 ◎${agreement.horseNumber}`
 }
 
 export type VerdictRow = {
@@ -86,14 +129,12 @@ export function buildVerdictRows(
   return rows
 }
 
-/** 結果表の AI印 列: 「独自◎ AI予想○」。どちらも無ければ空文字 */
-export function aiMarksForHorse(horseNumber: number, original: MarkMap, indicator: MarkMap): string {
-  const parts: string[] = []
-  const o = original.get(horseNumber)
-  const a = indicator.get(horseNumber)
-  if (o) parts.push(`独自${o}`)
-  if (a) parts.push(`AI予想${a}`)
-  return parts.join(" ")
+/** 結果表の AI印 列: 「独自◎ AI予想○ OpenAI▲」。どれも無ければ空文字 */
+export function aiMarksForHorse(horseNumber: number, marks: ModelMarks): string {
+  return BET_MODELS.flatMap((model) => {
+    const mark = marks[model]?.get(horseNumber)
+    return mark ? [`${BET_MODEL_SHORT_LABELS[model]}${mark}`] : []
+  }).join(" ")
 }
 
 export const SPARKLINE_WIDTH = 84
@@ -213,18 +254,16 @@ export function groupBetsForDisplay(bets: RecommendedBetDisplay[]): BetGroup[] {
     }))
 }
 
-export type BetModel = "original" | "indicator"
+type BetForHit = Pick<RecommendedBet, "bet_type" | "numbers" | "bet">
 
-/** その払戻行を AI が買って的中したモデル */
+/** その払戻行を AI が買って的中したモデル（BET_MODELS の順） */
 export function payoutHitModels(
   payout: PayoutForStatistics,
-  originalBets: Pick<RecommendedBet, "bet_type" | "numbers" | "bet">[],
-  indicatorBets: Pick<RecommendedBet, "bet_type" | "numbers" | "bet">[],
+  betsByModel: Partial<Record<BetModel, BetForHit[]>>,
 ): BetModel[] {
-  const models: BetModel[] = []
-  if (matchBetsWithPayouts(originalBets, [payout]).some((result) => result.isHit)) models.push("original")
-  if (matchBetsWithPayouts(indicatorBets, [payout]).some((result) => result.isHit)) models.push("indicator")
-  return models
+  return BET_MODELS.filter((model) =>
+    matchBetsWithPayouts(betsByModel[model] ?? [], [payout]).some((result) => result.isHit),
+  )
 }
 
 export const PAYOUT_TYPE_ORDER = ["単勝", "複勝", "枠連", "馬連", "ワイド", "馬単", "3連複", "3連単"]

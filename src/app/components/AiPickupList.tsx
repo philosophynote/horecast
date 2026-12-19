@@ -1,12 +1,19 @@
 import Link from "next/link"
-import { type RaceListItem, formatRaceClock } from "@/app/lib/raceList"
+import { BET_MODELS, BET_MODEL_SHORT_LABELS } from "@/app/lib/raceDetail"
+import { type RacePickup, type RaceListItem, formatRaceClock } from "@/app/lib/raceList"
 import { FrameNumber } from "./FrameNumber"
 
 type AiPickupListProps = {
   races: RaceListItem[]
 }
 
-/** 独自予想とAI予想の本命が一致した発走前のレース */
+/** 「3モデル本命一致」「独自・OpenAI 本命一致」 */
+export function pickupBadgeLabel(pickup: Pick<RacePickup, "models">): string {
+  if (pickup.models.length === BET_MODELS.length) return `${BET_MODELS.length}モデル本命一致`
+  return `${pickup.models.map((model) => BET_MODEL_SHORT_LABELS[model]).join("・")} 本命一致`
+}
+
+/** 2つ以上のモデルの本命が一致した発走前のレース */
 export function AiPickupList({ races }: AiPickupListProps) {
   return (
     <section aria-labelledby="pickup-title" className="flex flex-col gap-3.5">
@@ -14,16 +21,16 @@ export function AiPickupList({ races }: AiPickupListProps) {
         <h2 id="pickup-title" className="text-lg font-bold">
           AIピックアップ
         </h2>
-        <span className="text-[13px] text-muted-foreground">独自予想とAI予想の本命が一致した発走前のレース</span>
+        <span className="text-[13px] text-muted-foreground">独自予想・AI予想・OpenAI のうち2つ以上の本命が一致した発走前のレース</span>
       </div>
       {races.length === 0 ? (
         <p className="text-sm text-muted-foreground">本命が一致した発走前のレースはありません</p>
       ) : (
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(300px,100%),1fr))] gap-4">
           {races.map((race) => {
-            const pick = race.originalPick
             const pickup = race.pickup
-            if (!pick || !pickup) return null
+            if (!pickup) return null
+            const pick = pickup.pick
             return (
               <Link
                 key={race.id}
@@ -35,8 +42,8 @@ export function AiPickupList({ races }: AiPickupListProps) {
                   <span className="numeric text-[13px] text-muted-foreground">
                     {race.track} {race.number}R · {formatRaceClock(race.raceTime)}発走
                   </span>
-                  <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-bold text-primary-foreground">
-                    本命一致
+                  <span className="shrink-0 rounded-full bg-primary px-2 py-0.5 text-xs font-bold text-primary-foreground">
+                    {pickupBadgeLabel(pickup)}
                   </span>
                 </div>
                 <div className="text-lg font-bold">{race.name}</div>
