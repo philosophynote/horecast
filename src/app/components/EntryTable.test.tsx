@@ -126,6 +126,22 @@ test("◎の行は強調し、印の無い馬は · を出す", () => {
   expect(html).not.toContain("×")
 })
 
+test("OpenAI の印の列を出し、OpenAI の◎の行も強調する", () => {
+  const html = renderToStaticMarkup(
+    <EntryTable
+      entries={[entry(1), entry(2), entry(3)]}
+      predicts={[]}
+      openAiPredictionRanks={[
+        { horseNumber: 2, rank: 1 },
+        { horseNumber: 3, rank: 3 },
+      ]}
+    />,
+  )
+  expect(html).toContain(">OpenAI<")
+  expect(html.match(/<tr class="[^"]*bg-accent/g)).toHaveLength(1)
+  expect(html).toContain("▲")
+})
+
 test("results を渡したときだけ着順が入り、3着以内は強調色", () => {
   const withResults = renderToStaticMarkup(
     <EntryTable
@@ -196,7 +212,7 @@ test("騎手名の下に開催条件での勝率・複勝率・騎乗数を出�
   expect(html).not.toContain("※")
   expect(html).not.toContain("text-warning")
   expect(html).toContain(">2026-10-10</span> 時点。")
-  expect(html).toContain("min-w-[760px]")
+  expect(html).toContain("min-w-[830px]")
 })
 
 test("条件を広げた騎手は※と警告色で広げた条件を出し、脚注に注記を足す", () => {
@@ -229,7 +245,7 @@ test("騎手成績を渡さなければ（障害レース・取得失敗）成�
   expect(html).toContain("騎手1")
   expect(html).not.toContain("勝率")
   expect(html).not.toContain("データなし")
-  expect(html).toContain("min-w-[640px]")
+  expect(html).toContain("min-w-[710px]")
 })
 
 test("レース内で勝率・複勝率それぞれ上位3位以内の率だけ大きく出し、脚注で説明する", () => {

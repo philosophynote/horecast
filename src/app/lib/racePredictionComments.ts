@@ -1,5 +1,7 @@
 import { RacePredictionComment } from "@prisma/client"
 import { getPrisma } from "@/lib/prisma"
+import { parseOpenAiPicks } from "@/app/lib/openAiPicks"
+import { PREDICTION_MARKS, type PredictionMark } from "@/app/lib/raceDetail"
 import {
   parseRacePredictionWarnings,
   RacePredictionWarning,
@@ -13,6 +15,8 @@ export type RacePredictionCommentView = {
   warnings: RacePredictionWarning[]
   isPartial: boolean
   generatedAt: string
+  /** LLM 自身の印（◎○▲△の強い順）。race-comment-v3 より前の行は空 */
+  picks: { horseNumber: number; mark: PredictionMark }[]
 }
 
 /**
@@ -54,6 +58,10 @@ function toView(comment: RacePredictionComment): RacePredictionCommentView {
     warnings: parseRacePredictionWarnings(comment.warnings),
     isPartial: comment.is_partial,
     generatedAt: comment.generated_at.toISOString(),
+    picks: parseOpenAiPicks(comment.picks).flatMap(({ horseNumber, rank }) => {
+      const mark = PREDICTION_MARKS[rank - 1]
+      return mark ? [{ horseNumber, mark }] : []
+    }),
   }
 }
 

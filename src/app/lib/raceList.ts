@@ -1,7 +1,9 @@
-import type { Entry, HorseIndicator, Predict, Race, RecommendedBet } from "@prisma/client"
+import type { Entry, HorseIndicator, Predict, Race, RacePredictionComment, RecommendedBet } from "@prisma/client"
 import { formatInTimeZone } from "date-fns-tz"
 import { type IndicatorLabel, toHorseIndicatorLabels } from "@/app/lib/indicatorLabels"
 import { toHorsePredictionRanks } from "@/app/lib/horsePredictionRanks"
+import { toOpenAiPredictionRanks } from "@/app/lib/openAiPicks"
+import { BET_MODELS, type BetModel } from "@/app/lib/raceDetail"
 import {
   type BetStatistics,
   type PayoutForStatistics,
@@ -32,6 +34,12 @@ export type RaceBetSummary = {
 }
 
 export type RacePickup = {
+  /** ◎が一致した馬 */
+  pick: RacePick
+  /** ◎が一致したモデル（独自 → AI予想 → OpenAI の順） */
+  models: BetModel[]
+  /** ◎のあるモデルがすべて一致した */
+  isUnanimous: boolean
   ability: IndicatorLabel
   conditionFit: IndicatorLabel
   /** 直近走のタイム指数。無ければ null */
@@ -47,17 +55,19 @@ export type RaceListItem = {
   distance: number
   /** ISO 文字列。保存値そのまま（JST 壁時計を UTC として） */
   raceTime: string | null
-  /** 独自予想か AI予想のどちらかの予想がある */
+  /** 独自予想・AI予想・OpenAI のどれかの予想がある */
   hasPrediction: boolean
   /** 独自予想の◎。Predict の score 最大（同点は馬番が小さい方） */
   originalPick: RacePick | null
   /** AI予想の◎。最新 logic_version の rank 1 */
   indicatorPick: RacePick | null
+  /** OpenAI の◎。印のある最新の RacePredictionComment.picks */
+  openAiPick: RacePick | null
   /** Payout がある */
   isSettled: boolean
   /** 独自予想の推奨馬券。無ければ null */
   bet: RaceBetSummary | null
-  /** 両モデルの◎が一致したときだけ、その馬の指標 */
+  /** 2つ以上のモデルの◎が一致したときだけ、その馬と指標 */
   pickup: RacePickup | null
 }
 
@@ -103,6 +113,8 @@ export type RaceListSource = Pick<
   >[]
   recommended_bets: Pick<RecommendedBet, "bet_type" | "numbers" | "bet">[]
   payouts: PayoutForStatistics[]
+  /** provider = openai の行だけ */
+  prediction_comments: Pick<RacePredictionComment, "provider" | "picks" | "generated_at">[]
 }
 
 const JST_OFFSET_MS = 9 * 60 * 60 * 1000
@@ -157,8 +169,30 @@ function indicatorPickOf(race: RaceListSource): RacePick | null {
   return first ? toPick(race, first.horseNumber) : null
 }
 
-function pickupOf(race: RaceListSource, horseNumber: number): RacePickup | null {
-  const indicator = race.horse_indicators.find((item) => item.horse_number === horseNumber)
+function openAiPickOf(race: RaceListSource): RacePick | null {
+  const first = toOpenAiPredictionRanks(race.prediction_comments).find((rank) => rank.rank === 1)
+  return first ? toPick(race, first.horseNumber) : null
+}
+
+type PickAgreement = { horseNumber: number; models: BetModel[]; isUnanimous: boolean }
+
+/** 2つ以上のモデルの◎が同じ馬なら、その馬番と一致したモデル */
+function agreementOf(picks: Record<BetModel, RacePick | null>): PickAgreement | null {
+  const modelsByHorse = new Map<number, BetModel[]>()
+  const withPick = BET_MODELS.filter((model) => picks[model] !== null)
+  for (const model of withPick) {
+    const horseNumber = (picks[model] as RacePick).horseNumber
+    modelsByHorse.set(horseNumber, [...(modelsByHorse.get(horseNumber) ?? []), model])
+  }
+  for (const [horseNumber, models] of modelsByHorse) {
+    // 3モデルなら2つ以上一致する馬は高々1頭
+    if (models.length >= 2) return { horseNumber, models, isUnanimous: models.length === withPick.length }
+  }
+  return null
+}
+
+function pickupOf(race: RaceListSource, agreement: PickAgreement): RacePickup | null {
+  const indicator = race.horse_indicators.find((item) => item.horse_number === agreement.horseNumber)
   if (!indicator) return null
   const labels = toHorseIndicatorLabels({
     horse_number: indicator.horse_number,
@@ -170,6 +204,9 @@ function pickupOf(race: RaceListSource, horseNumber: number): RacePickup | null 
     time_index_recent: indicator.time_index_recent,
   })
   return {
+    pick: toPick(race, agreement.horseNumber),
+    models: agreement.models,
+    isUnanimous: agreement.isUnanimous,
     ability: labels.ability,
     conditionFit: labels.conditionFit,
     recentTimeIndex: labels.recentTimeIndexes[0]?.timeIndex ?? null,
@@ -186,6 +223,7 @@ export function toRaceListItem(race: RaceListSource): RaceListBuild {
   const isSettled = race.payouts.length > 0
   const originalPick = originalPickOf(race)
   const indicatorPick = indicatorPickOf(race)
+  const openAiPick = openAiPickOf(race)
 
   let bet: RaceBetSummary | null = null
   let statistics: BetStatistics | null = null
@@ -200,8 +238,7 @@ export function toRaceListItem(race: RaceListSource): RaceListBuild {
     statistics = isSettled ? stats : null
   }
 
-  const agreed =
-    originalPick !== null && indicatorPick !== null && originalPick.horseNumber === indicatorPick.horseNumber
+  const agreement = agreementOf({ original: originalPick, indicator: indicatorPick, openai: openAiPick })
 
   return {
     item: {
@@ -212,12 +249,13 @@ export function toRaceListItem(race: RaceListSource): RaceListBuild {
       courseType: race.course_type,
       distance: race.distance,
       raceTime: race.race_time ? race.race_time.toISOString() : null,
-      hasPrediction: originalPick !== null || indicatorPick !== null,
+      hasPrediction: originalPick !== null || indicatorPick !== null || openAiPick !== null,
       originalPick,
       indicatorPick,
+      openAiPick,
       isSettled,
       bet,
-      pickup: agreed ? pickupOf(race, originalPick.horseNumber) : null,
+      pickup: agreement ? pickupOf(race, agreement) : null,
     },
     statistics,
   }
@@ -293,7 +331,7 @@ export function findNextRaceIds(
   return new Set([...nextByTrack.values()].map((entry) => entry.id))
 }
 
-/** AIピックアップ: 両モデルの◎が一致し、まだ発走していないレース */
+/** AIピックアップ: 2つ以上のモデルの◎が一致し、まだ発走していないレース */
 export function isPickupRace(
   item: Pick<RaceListItem, "pickup" | "isSettled" | "raceTime">,
   nowStored: Date,

@@ -16,18 +16,21 @@ import { StaleRefresher } from "@/app/components/StaleRefresher"
 import { RecommendedBets, type RecommendedBetSection } from "@/app/components/RecommendedBets"
 import { getHorseIndicatorLabelsByRaceId } from "@/app/lib/horseIndicators"
 import { getJockeyRecordSummary } from "@/app/lib/jockeyRecords"
+import { OPENAI_PROVIDER, toOpenAiPredictionRanks } from "@/app/lib/openAiPicks"
 import {
   applyPayoutsToRecommendedBets,
   buildRecommendedBetsFromRanks,
 } from "@/app/lib/predictionRecommendations"
 import {
-  agreedTopPick,
+  type BetModel,
+  type RecommendedBetDisplay,
   buildBetSummary,
   buildIndicatorMarks,
   buildOriginalMarks,
   buildVerdictRows,
   groupBetsForDisplay,
   resolveSettlement,
+  topPickAgreement,
 } from "@/app/lib/raceDetail"
 import { nowAsStoredClock } from "@/app/lib/raceList"
 import { RACE_PAGE_REVALIDATE_SECONDS } from "@/app/lib/staleRender"
@@ -53,6 +56,11 @@ const getRaceWithEntries = cache(async (id: number) =>
       results: true,
       payouts: true,
       recommended_bets: true,
+      // OpenAI の印。コメント本文は RacePredictionComments が後から流すので、ここでは印だけ取る
+      prediction_comments: {
+        where: { provider: OPENAI_PROVIDER },
+        select: { provider: true, picks: true, generated_at: true },
+      },
     },
   }),
 )
@@ -115,26 +123,28 @@ export default async function RacePage({ params }: PageProps) {
 
   const originalMarks = buildOriginalMarks(race.predicts)
   const indicatorMarks = buildIndicatorMarks(predictionRanks)
+  const openAiRanks = toOpenAiPredictionRanks(race.prediction_comments)
+  const openAiMarks = buildIndicatorMarks(openAiRanks)
+  const marks = { original: originalMarks, indicator: indicatorMarks, openai: openAiMarks }
 
   // 払戻は保存値ではなく Payout 行から再計算し、統計・一覧と同じ値にする
-  const originalBets = applyPayoutsToRecommendedBets(race.recommended_bets, race.payouts)
-  const indicatorBets = applyPayoutsToRecommendedBets(buildRecommendedBetsFromRanks(predictionRanks), race.payouts)
+  const betsByModel: Record<BetModel, RecommendedBetDisplay[]> = {
+    original: applyPayoutsToRecommendedBets(race.recommended_bets, race.payouts),
+    indicator: applyPayoutsToRecommendedBets(buildRecommendedBetsFromRanks(predictionRanks), race.payouts),
+    openai: applyPayoutsToRecommendedBets(buildRecommendedBetsFromRanks(openAiRanks), race.payouts),
+  }
 
+  const betSection = (key: BetModel, title: string, emptyMessage: string): RecommendedBetSection => ({
+    key,
+    title,
+    summary: betsByModel[key].length > 0 ? buildBetSummary(betsByModel[key], isSettled) : null,
+    groups: groupBetsForDisplay(betsByModel[key]),
+    emptyMessage,
+  })
   const betSections: RecommendedBetSection[] = [
-    {
-      key: "original",
-      title: "独自予想",
-      summary: originalBets.length > 0 ? buildBetSummary(originalBets, isSettled) : null,
-      groups: groupBetsForDisplay(originalBets),
-      emptyMessage: "独自予想の推奨馬券はまだ登録されていません",
-    },
-    {
-      key: "indicator",
-      title: "AI予想",
-      summary: indicatorBets.length > 0 ? buildBetSummary(indicatorBets, isSettled) : null,
-      groups: groupBetsForDisplay(indicatorBets),
-      emptyMessage: "AI予想のデータはまだ登録されていません",
-    },
+    betSection("original", "独自予想", "独自予想の推奨馬券はまだ登録されていません"),
+    betSection("indicator", "AI予想", "AI予想のデータはまだ登録されていません"),
+    betSection("openai", "OpenAI", "OpenAIの印はまだありません"),
   ]
 
   return (
@@ -150,10 +160,11 @@ export default async function RacePage({ params }: PageProps) {
       />
 
       <AiVerdict
-        agreedHorseNumber={agreedTopPick(originalMarks, indicatorMarks)}
+        agreement={topPickAgreement(marks)}
         cards={[
           { title: "独自予想", engine: "独自予想モデル", rows: buildVerdictRows(originalMarks, race.entries, indicators) },
           { title: "AI予想", engine: "ルールベース指標", rows: buildVerdictRows(indicatorMarks, race.entries, indicators) },
+          { title: "OpenAI", engine: "LLMの見立て", rows: buildVerdictRows(openAiMarks, race.entries, indicators) },
         ]}
       />
 
@@ -162,6 +173,7 @@ export default async function RacePage({ params }: PageProps) {
         predicts={race.predicts}
         indicators={indicators}
         indicatorPredictionRanks={predictionRanks}
+        openAiPredictionRanks={openAiRanks}
         results={isSettled ? race.results : undefined}
         jockeyRecords={jockeyRecords}
       />
@@ -182,9 +194,9 @@ export default async function RacePage({ params }: PageProps) {
           className="grid grid-cols-[repeat(auto-fit,minmax(min(380px,100%),1fr))] gap-4"
         >
           {race.results.length > 0 && (
-            <RaceResultTable results={race.results} originalMarks={originalMarks} indicatorMarks={indicatorMarks} />
+            <RaceResultTable results={race.results} marks={marks} />
           )}
-          <PayoutTable payouts={race.payouts} originalBets={originalBets} indicatorBets={indicatorBets} />
+          <PayoutTable payouts={race.payouts} betsByModel={betsByModel} />
         </section>
       ) : (
         <section className="rounded-xl border border-dashed border-border p-7 text-center text-muted-foreground">

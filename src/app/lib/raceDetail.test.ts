@@ -1,7 +1,6 @@
 import { describe, expect, test } from "vitest"
 import type { RecentTimeIndex } from "@/app/lib/indicatorLabels"
 import {
-  agreedTopPick,
   aiMarksForHorse,
   buildBetSummary,
   buildIndicatorMarks,
@@ -9,11 +8,13 @@ import {
   buildTimeIndexSparkline,
   buildVerdictRows,
   formatExpectedPace,
+  formatTopPickAgreement,
   groupBetsForDisplay,
   payoutHitModels,
   resolveSettlement,
   sortPayouts,
   sortResults,
+  topPickAgreement,
   topResults,
 } from "./raceDetail"
 
@@ -58,19 +59,41 @@ describe("印の決定", () => {
     expect(marks.has(8)).toBe(false)
   })
 
-  test("本命一致は両方の◎が同じ馬番のとき", () => {
+  test("本命一致は2つ以上のモデルの◎が同じ馬番のとき", () => {
     const original = buildOriginalMarks([{ horse_number: 5, score: 90 }, { horse_number: 3, score: 80 }])
-    expect(agreedTopPick(original, buildIndicatorMarks([{ horseNumber: 5, rank: 1 }]))).toBe(5)
-    expect(agreedTopPick(original, buildIndicatorMarks([{ horseNumber: 3, rank: 1 }]))).toBeNull()
-    expect(agreedTopPick(original, buildIndicatorMarks([]))).toBeNull()
+    const indicatorOn = (horseNumber: number) => buildIndicatorMarks([{ horseNumber, rank: 1 }])
+    expect(topPickAgreement({ original, indicator: indicatorOn(5) })).toEqual({
+      horseNumber: 5,
+      models: ["original", "indicator"],
+      isUnanimous: true,
+    })
+    expect(topPickAgreement({ original, indicator: indicatorOn(3) })).toBeNull()
+    expect(topPickAgreement({ original, indicator: buildIndicatorMarks([]) })).toBeNull()
+  })
+
+  test("3モデルのうち2つだけ一致すれば、そのモデルを返す", () => {
+    const original = buildOriginalMarks([{ horse_number: 5, score: 90 }])
+    const indicator = buildIndicatorMarks([{ horseNumber: 3, rank: 1 }])
+    const openai = buildIndicatorMarks([{ horseNumber: 5, rank: 1 }])
+    const agreement = topPickAgreement({ original, indicator, openai })
+    expect(agreement).toEqual({ horseNumber: 5, models: ["original", "openai"], isUnanimous: false })
+    expect(agreement && formatTopPickAgreement(agreement)).toBe("独自・OpenAI 本命一致 ◎5")
+  })
+
+  test("3モデルとも一致すればモデル名を省く", () => {
+    const marks = buildIndicatorMarks([{ horseNumber: 7, rank: 1 }])
+    const agreement = topPickAgreement({ original: marks, indicator: marks, openai: marks })
+    expect(agreement?.isUnanimous).toBe(true)
+    expect(agreement && formatTopPickAgreement(agreement)).toBe("本命一致 ◎7")
   })
 
   test("結果表の AI印 の文言", () => {
     const original = buildOriginalMarks([{ horse_number: 5, score: 90 }, { horse_number: 3, score: 80 }])
     const indicator = buildIndicatorMarks([{ horseNumber: 3, rank: 1 }])
-    expect(aiMarksForHorse(5, original, indicator)).toBe("独自◎")
-    expect(aiMarksForHorse(3, original, indicator)).toBe("独自○ AI予想◎")
-    expect(aiMarksForHorse(9, original, indicator)).toBe("")
+    const openai = buildIndicatorMarks([{ horseNumber: 3, rank: 2 }])
+    expect(aiMarksForHorse(5, { original, indicator, openai })).toBe("独自◎")
+    expect(aiMarksForHorse(3, { original, indicator, openai })).toBe("独自○ AI予想◎ OpenAI○")
+    expect(aiMarksForHorse(9, { original, indicator, openai })).toBe("")
   })
 })
 
@@ -165,9 +188,11 @@ describe("結果と払戻の並び", () => {
   test("払戻行を AI が買って的中したモデル。ワイドは順不同", () => {
     const original = [{ bet_type: "ワイド", numbers: "5-3", bet: 100 }]
     const indicator = [{ bet_type: "複勝", numbers: "5", bet: 400 }, { bet_type: "ワイド", numbers: "3-5", bet: 100 }]
-    expect(payoutHitModels({ bet_type: "ワイド", numbers: "3-5", payout: 690 }, original, indicator)).toEqual(["original", "indicator"])
-    expect(payoutHitModels({ bet_type: "複勝", numbers: "5", payout: 150 }, original, indicator)).toEqual(["indicator"])
-    expect(payoutHitModels({ bet_type: "単勝", numbers: "5", payout: 380 }, original, indicator)).toEqual([])
+    const openai = [{ bet_type: "複勝", numbers: "5", bet: 300 }]
+    const bets = { original, indicator, openai }
+    expect(payoutHitModels({ bet_type: "ワイド", numbers: "3-5", payout: 690 }, bets)).toEqual(["original", "indicator"])
+    expect(payoutHitModels({ bet_type: "複勝", numbers: "5", payout: 150 }, bets)).toEqual(["indicator", "openai"])
+    expect(payoutHitModels({ bet_type: "単勝", numbers: "5", payout: 380 }, bets)).toEqual([])
   })
 })
 

@@ -11,6 +11,7 @@ import {
 } from "@/app/components/ui/chart"
 import {
   type CumulativePoint,
+  STATISTICS_MODELS,
   type StatisticsModel,
   mergeCumulativeSeries,
   thinDateTicks,
@@ -21,18 +22,19 @@ import { formatSignedYen } from "@/app/lib/signedFormat"
 const CHART_CONFIG = {
   original: { label: "独自予想", color: "var(--primary)" },
   indicator: { label: "AI予想", color: "var(--slow)" },
+  openai: { label: "OpenAI", color: "var(--chart-3)" },
 } satisfies ChartConfig
 
 type CumulativeProfitChartProps = {
-  original: CumulativePoint[]
-  indicator: CumulativePoint[]
+  /** モデルごとの累積 */
+  series: Partial<Record<StatisticsModel, CumulativePoint[]>>
   /** 太く描くモデル */
   activeModel: StatisticsModel
 }
 
-/** 累積収支の推移。開催日ごとの累積を2モデル並べる */
-export function CumulativeProfitChart({ original, indicator, activeModel }: CumulativeProfitChartProps) {
-  const data = mergeCumulativeSeries(original, indicator)
+/** 累積収支の推移。開催日ごとの累積をモデルごとに並べる */
+export function CumulativeProfitChart({ series, activeModel }: CumulativeProfitChartProps) {
+  const data = mergeCumulativeSeries(series)
   const ticks = thinDateTicks(data.map((point) => point.date))
 
   return (
@@ -44,7 +46,7 @@ export function CumulativeProfitChart({ original, indicator, activeModel }: Cumu
         <h2 id="curve-title" className="text-lg font-bold">
           累積収支の推移
         </h2>
-        <span className="text-xs text-muted-foreground">開催日ごとの累積 · 2モデル比較</span>
+        <span className="text-xs text-muted-foreground">開催日ごとの累積 · {STATISTICS_MODELS.length}モデル比較</span>
       </div>
       {data.length === 0 ? (
         <p className="py-10 text-center text-sm text-muted-foreground">期間内に確定したレースがありません</p>
@@ -86,24 +88,18 @@ export function CumulativeProfitChart({ original, indicator, activeModel }: Cumu
               }
             />
             <ChartLegend content={<ChartLegendContent />} />
-            <Line
-              dataKey="original"
-              type="monotone"
-              stroke="var(--color-original)"
-              strokeWidth={activeModel === "original" ? 3 : 1.5}
-              strokeOpacity={activeModel === "original" ? 1 : 0.55}
-              dot={false}
-              isAnimationActive={false}
-            />
-            <Line
-              dataKey="indicator"
-              type="monotone"
-              stroke="var(--color-indicator)"
-              strokeWidth={activeModel === "indicator" ? 3 : 1.5}
-              strokeOpacity={activeModel === "indicator" ? 1 : 0.55}
-              dot={false}
-              isAnimationActive={false}
-            />
+            {STATISTICS_MODELS.map((model) => (
+              <Line
+                key={model}
+                dataKey={model}
+                type="monotone"
+                stroke={`var(--color-${model})`}
+                strokeWidth={activeModel === model ? 3 : 1.5}
+                strokeOpacity={activeModel === model ? 1 : 0.55}
+                dot={false}
+                isAnimationActive={false}
+              />
+            ))}
           </LineChart>
         </ChartContainer>
       )}

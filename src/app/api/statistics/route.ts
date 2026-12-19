@@ -3,6 +3,8 @@ import { getPrisma } from '@/lib/prisma';
 import { type BetStatistics, matchBetsWithPayouts, calculateStatistics, aggregateStatistics } from '@/app/lib/statistics'
 import { toHorsePredictionRanks } from '@/app/lib/horsePredictionRanks'
 import { buildRecommendedBetsFromRanks } from '@/app/lib/predictionRecommendations'
+import { OPENAI_PROVIDER, toOpenAiPredictionRanks } from '@/app/lib/openAiPicks'
+import type { HorsePredictionRank } from '@/app/lib/horsePredictionRanks'
 import {
   type ModelStatistics,
   type RaceStatisticsInput,
@@ -26,7 +28,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'invalid date range' }, { status: 400 })
     }
 
-    // 指定期間のレースを取得（両モデルの予想とペイアウト情報を含む）
+    // 指定期間のレースを取得（3モデルの予想とペイアウト情報を含む）
     const races = await getPrisma().race.findMany({
       where: {
         race_time: { gte: range.start, lt: range.endExclusive },
@@ -34,7 +36,8 @@ export async function GET(request: NextRequest) {
         payouts: { some: {} },
         OR: [
           { recommended_bets: { some: {} } },
-          { horse_indicators: { some: { rank: { not: null } } } }
+          { horse_indicators: { some: { rank: { not: null } } } },
+          { prediction_comments: { some: { provider: OPENAI_PROVIDER } } },
         ]
       },
       include: {
@@ -48,6 +51,10 @@ export async function GET(request: NextRequest) {
             generated_at: true,
             created_at: true,
           },
+        },
+        prediction_comments: {
+          where: { provider: OPENAI_PROVIDER },
+          select: { provider: true, picks: true, generated_at: true },
         },
       },
       orderBy: { race_time: 'desc' }
@@ -71,12 +78,15 @@ export async function GET(request: NextRequest) {
       .filter(race => race.recommended_bets.length > 0)
       .map(race => raceSummary(race, calculateStatistics(matchBetsWithPayouts(race.recommended_bets, race.payouts))))
 
-    const indicatorRaceStatistics = datedRaces.flatMap(race => {
-      const ranks = toHorsePredictionRanks(race.horse_indicators)
-      const bets = buildRecommendedBetsFromRanks(ranks)
-      if (bets.length === 0) return []
-      return [raceSummary(race, calculateStatistics(matchBetsWithPayouts(bets, race.payouts)))]
-    })
+    // 順位から独自予想と同じ規則で馬券を組み立てて採点する（AI予想・OpenAI）
+    const rankedRaceStatistics = (ranksOf: (race: RaceRow) => HorsePredictionRank[]) =>
+      datedRaces.flatMap(race => {
+        const bets = buildRecommendedBetsFromRanks(ranksOf(race))
+        if (bets.length === 0) return []
+        return [raceSummary(race, calculateStatistics(matchBetsWithPayouts(bets, race.payouts)))]
+      })
+    const indicatorRaceStatistics = rankedRaceStatistics(race => toHorsePredictionRanks(race.horse_indicators))
+    const openAiRaceStatistics = rankedRaceStatistics(race => toOpenAiPredictionRanks(race.prediction_comments))
 
     const modelStatistics = (rows: RaceStatisticsInput[]): ModelStatistics => ({
       totalRaces: rows.length,
@@ -91,6 +101,7 @@ export async function GET(request: NextRequest) {
       models: {
         original: modelStatistics(originalRaceStatistics),
         indicator: modelStatistics(indicatorRaceStatistics),
+        openai: modelStatistics(openAiRaceStatistics),
       },
     }
     return NextResponse.json(response, { headers: cdnCacheHeaders(SETTLED_SUMMARY_CACHE) })

@@ -1,4 +1,4 @@
-import type { VerdictRow } from "@/app/lib/raceDetail"
+import { type TopPickAgreement, type VerdictRow, formatTopPickAgreement } from "@/app/lib/raceDetail"
 import { FrameNumber } from "./FrameNumber"
 
 export type VerdictCardData = {
@@ -10,26 +10,26 @@ export type VerdictCardData = {
 
 type AiVerdictProps = {
   cards: VerdictCardData[]
-  /** 両モデルの◎が一致した馬番 */
-  agreedHorseNumber: number | null
+  /** 2つ以上のモデルの◎が一致したとき、その馬番とモデル */
+  agreement: TopPickAgreement | null
 }
 
-/** AIの結論。2つのモデルの印を並べて比較する */
-export function AiVerdict({ cards, agreedHorseNumber }: AiVerdictProps) {
+/** AIの結論。モデルごとの印を並べて比較する */
+export function AiVerdict({ cards, agreement }: AiVerdictProps) {
   return (
     <section aria-labelledby="verdict-title" className="flex flex-col gap-3.5">
       <div className="flex flex-wrap items-baseline gap-3">
         <h2 id="verdict-title" className="text-xl font-bold">
           AIの結論
         </h2>
-        <span className="text-[13px] text-muted-foreground">2つのモデルの印を並べて比較</span>
-        {agreedHorseNumber !== null && (
+        <span className="text-[13px] text-muted-foreground">{cards.length}つのモデルの印を並べて比較</span>
+        {agreement !== null && (
           <span className="numeric rounded-full bg-primary px-2.5 py-0.5 text-xs font-bold text-primary-foreground">
-            本命一致 ◎{agreedHorseNumber}
+            {formatTopPickAgreement(agreement)}
           </span>
         )}
       </div>
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(320px,100%),1fr))] gap-4">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(300px,100%),1fr))] gap-4">
         {cards.map((card) => (
           <div key={card.title} className="flex flex-col gap-1 rounded-xl border border-border bg-card px-5 py-4">
             <div className="mb-2 flex items-baseline justify-between">

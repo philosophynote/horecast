@@ -64,7 +64,14 @@ const race = (overrides: Partial<RaceListSource> = {}): RaceListSource => ({
     { bet_type: "ワイド", numbers: "3-5", bet: 100 },
   ],
   payouts: [],
+  prediction_comments: [],
   ...overrides,
+})
+
+const openAiComment = (picks: { horse_number: number; mark: string }[]): RaceListSource["prediction_comments"][number] => ({
+  provider: "openai",
+  picks,
+  generated_at: new Date("2026-10-10T14:40:00Z"),
 })
 
 describe("toRaceListItem の◎", () => {
@@ -172,6 +179,32 @@ describe("toRaceListItem の pickup", () => {
   test("◎が違えば null", () => {
     const { item } = toRaceListItem(race({ horse_indicators: [indicator(3, 1), indicator(5, 2)] }))
     expect(item.pickup).toBeNull()
+  })
+
+  test("一致した馬とモデルを持つ", () => {
+    const { item } = toRaceListItem(race())
+    expect(item.pickup?.pick.horseNumber).toBe(5)
+    expect(item.pickup?.models).toEqual(["original", "indicator"])
+    expect(item.pickup?.isUnanimous).toBe(true)
+  })
+
+  test("独自とAI予想が違っても、OpenAI がどちらかと一致すれば付ける", () => {
+    const { item } = toRaceListItem(
+      race({
+        horse_indicators: [indicator(3, 1), indicator(5, 2)],
+        prediction_comments: [openAiComment([{ horse_number: 3, mark: "◎" }, { horse_number: 5, mark: "○" }])],
+      }),
+    )
+    expect(item.openAiPick?.horseNumber).toBe(3)
+    expect(item.pickup?.pick).toEqual({ horseNumber: 3, bracketNumber: 2, horseName: "アキツシマ" })
+    expect(item.pickup?.models).toEqual(["indicator", "openai"])
+    expect(item.pickup?.isUnanimous).toBe(false)
+  })
+
+  test("3モデルとも一致すれば isUnanimous", () => {
+    const { item } = toRaceListItem(race({ prediction_comments: [openAiComment([{ horse_number: 5, mark: "◎" }])] }))
+    expect(item.pickup?.models).toEqual(["original", "indicator", "openai"])
+    expect(item.pickup?.isUnanimous).toBe(true)
   })
 
   test("直近走が無ければ recentTimeIndex は null", () => {
@@ -284,7 +317,14 @@ describe("findNextRaceIds", () => {
 
 describe("isPickupRace", () => {
   const nowStored = new Date("2026-10-10T13:10:00Z")
-  const pickup = { ability: { label: "最上位", level: 0 }, conditionFit: { label: "高い", level: 0 }, recentTimeIndex: 105 }
+  const pickup = {
+    pick: { horseNumber: 5, bracketNumber: 3, horseName: "ハヤテノシンゲン" },
+    models: ["original" as const, "indicator" as const],
+    isUnanimous: true,
+    ability: { label: "最上位", level: 0 },
+    conditionFit: { label: "高い", level: 0 },
+    recentTimeIndex: 105,
+  }
 
   test("本命一致かつ発走前だけ", () => {
     expect(isPickupRace({ pickup, isSettled: false, raceTime: "2026-10-10T15:45:00.000Z" }, nowStored)).toBe(true)

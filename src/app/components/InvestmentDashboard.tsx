@@ -20,6 +20,7 @@ import { TrackBreakdown } from "./TrackBreakdown"
 const MODEL_TABS: { value: StatisticsModel; label: string; lineClass: string }[] = [
   { value: "original", label: "独自予想モデル", lineClass: "bg-primary" },
   { value: "indicator", label: "AI予想モデル", lineClass: "bg-slow" },
+  { value: "openai", label: "OpenAIモデル", lineClass: "bg-chart-3" },
 ]
 
 const FETCH_DEBOUNCE_MS = 300
@@ -150,8 +151,12 @@ export function InvestmentDashboard() {
         <div aria-busy={isUpdating} className={`flex flex-col gap-7 transition-opacity ${isUpdating ? "opacity-50" : ""}`}>
           <InvestmentKpis statistics={current.overallStatistics} totalRaces={current.totalRaces} />
           <CumulativeProfitChart
-            original={data?.models.original.cumulative ?? []}
-            indicator={data?.models.indicator.cumulative ?? []}
+            series={{
+              original: data?.models.original.cumulative ?? [],
+              indicator: data?.models.indicator.cumulative ?? [],
+              // 新しいモデルを足す前に取った応答（CDN に5分残る）でも落とさない
+              openai: data?.models.openai?.cumulative ?? [],
+            }}
             activeModel={model}
           />
           <div className="grid grid-cols-[repeat(auto-fit,minmax(min(420px,100%),1fr))] gap-4">
