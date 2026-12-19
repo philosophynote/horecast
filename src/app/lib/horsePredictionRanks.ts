@@ -1,7 +1,7 @@
 import type { HorseIndicator } from "@prisma/client"
 
 /**
- * HorseIndicator の rank から 指標予想の順位を組み立てる純粋なヘルパー。
+ * HorseIndicator の rank からルールベースの順位を組み立てる純粋なヘルパー。
  * DB アクセスは horseIndicators.ts に置く。テストから読めるよう prisma を import しない
  */
 

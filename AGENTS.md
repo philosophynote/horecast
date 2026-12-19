@@ -62,7 +62,7 @@ Cloudflare Workers で配信する（OpenNext の `@opennextjs/cloudflare`）。
 - PostgreSQL（Supabase）を **Prisma ORM** 経由で利用
 - 主なモデル: `Race`, `Entry`, `HorseMaster`, `JockeyMaster`, `Predict`, `HorseIndicator`, `HorseTimeIndex`, `JockeyRacecourseRecord`, `RacePredictionComment`, `Result`, `Payout`, `RecommendedBet`
 - 全モデルが自動採番のIDとタイムスタンプを持つ
-- レースには3つの予想が紐づく。独自予想（`Predict` と推奨馬券 `RecommendedBet`）、指標予想（ルールベースの `HorseIndicator.rank`）、OpenAI（`RacePredictionComment.picks`）。指標予想とOpenAIの推奨馬券は保存せず、画面と統計で◎○▲△を1〜4位とみなして独自予想と同じ規則（`buildRecommendedBetsFromRanks`）で組み立てる
+- レースには3つの予想が紐づく。独自予想（`Predict` と推奨馬券 `RecommendedBet`）、ルールベース（`HorseIndicator.rank`）、OpenAI（`RacePredictionComment.picks`）。ルールベースとOpenAIの推奨馬券は保存せず、画面と統計で◎○▲△を1〜4位とみなして独自予想と同じ規則（`buildRecommendedBetsFromRanks`）で組み立てる
 - `HorseTimeIndex` はpredictorが生成する走破タイム指数。`Race` にない過去レースも持つため外部キーはなく、`netkeiba_race_id` で結合する
 - `RacePredictionComment` はpredictorの `race_comment_batch` が書くLLMの予想コメント。`picks`（jsonb）にOpenAI自身の印（`[{horse_number, mark}]` を◎○▲△の強い順）を持つ。`race-comment-v3` から入り、それより前の行は空配列。画面は `provider = 'openai'` の行のうち印のある最新の行を使う（`src/app/lib/openAiPicks.ts`）
 - `JockeyRacecourseRecord` はpredictorが集計する騎手成績（騎手 × 期間 × 競馬場 × 芝ダ × 距離帯）。`racecourse` / `surface` は `Race.track` / `Race.course_type` と同じ表記で、画面はレースの値をそのまま検索キーに使う。率は保存せず `rides` と各着数から計算する
@@ -70,18 +70,18 @@ Cloudflare Workers で配信する（OpenNext の `@opennextjs/cloudflare`）。
 
 ### APIルート
 
-- `/api/races` — 日付（`date=yyyy-MM-dd`、未指定なら直近の開催日）のレース一覧を `{ date, summary, races }` で返す。各レースに独自予想・指標予想（ルールベースの `HorseIndicator.rank`）・OpenAI の◎、2つ以上のモデルの◎が一致したときのピックアップ、確定済みか、独自予想の推奨馬券の投資・払戻・的中を含み、`summary` はその日の生成済み・確定済み件数と独自予想の回収率・収支。関連は1回の `findMany` でまとめて取る（純粋な変換は `src/app/lib/raceList.ts`）。CDN に当日以降と日付未指定は60秒、前日以前の日付指定は1時間持たせる
+- `/api/races` — 日付（`date=yyyy-MM-dd`、未指定なら直近の開催日）のレース一覧を `{ date, summary, races }` で返す。各レースに独自予想・ルールベース（`HorseIndicator.rank`）・OpenAI の◎、2つ以上のモデルの◎が一致したときのピックアップ、確定済みか、独自予想の推奨馬券の投資・払戻・的中を含み、`summary` はその日の生成済み・確定済み件数と独自予想の回収率・収支。関連は1回の `findMany` でまとめて取る（純粋な変換は `src/app/lib/raceList.ts`）。CDN に当日以降と日付未指定は60秒、前日以前の日付指定は1時間持たせる
 - `/api/races/[id]` — 関連データを含む単一レースの取得
 - `/api/races/[id]/navigation` — 前後レースのID取得
 - `/api/races/dates` — 開催日一覧の取得。CDN に60秒持たせる
-- `/api/statistics` — 期間（`startDate` / `endDate`、`yyyy-MM-dd` のみ。不正は 400、未指定は保存規約の今日を含む30日）の的中・回収率統計。モデル（`original` 独自予想、`indicator` 指標予想、`openai` OpenAI）ごとに全体・レースごと・競馬場別（`trackStatistics`）・開催日ごとの累積収支（`cumulative`）を返す。確定済みのレースだけを対象にする。純粋な集計は `src/app/lib/investmentStats.ts`。CDN に5分持たせる
+- `/api/statistics` — 期間（`startDate` / `endDate`、`yyyy-MM-dd` のみ。不正は 400、未指定は保存規約の今日を含む30日）の的中・回収率統計。モデル（`original` 独自予想、`indicator` ルールベース、`openai` OpenAI）ごとに全体・レースごと・競馬場別（`trackStatistics`）・開催日ごとの累積収支（`cumulative`）を返す。確定済みのレースだけを対象にする。純粋な集計は `src/app/lib/investmentStats.ts`。CDN に5分持たせる
 - `/api/cron/delete-old-entries` — 1か月より古いデータの削除（定期実行用）
 
 ### ページ構成
 
 - **トップページ**（`/`）— クライアントコンポーネント。開催日を横並びボタンで選び、本日のサマリー・AIピックアップ（3モデルのうち2つ以上の本命が一致した発走前のレース。一致したモデルをバッジに出す）・競馬場ごとのレース行（◎と的中／払戻／次に発走などの状態）を表示する。統計は `/statistics` へ
-- **レース詳細**（`/races/[id]`）— サーバーコンポーネント。レース情報（想定ペース・状態・前後レース）、AIの結論（独自予想・指標予想・OpenAI の印の比較と、2つ以上の本命一致）、出馬表と指標（3モデルの印の列・5段目盛り・直近5走のタイム指数）、予想コメント（OpenAI自身の印と見立て）、推奨馬券（3モデル切替）、確定後は結果と払戻を表示する。ISR（`revalidate = 300`、ビルド時には作らず初回アクセスで生成）にして、R2 のキャッシュから返す。期限切れのページはまず古い描画が返るので、`StaleRefresher` が描画時刻を見て1回だけ取り直す。id が不正・該当なしは `notFound()` で HTTP 404
-- **投資成績**（`/statistics`）— 見出しはサーバーで描き、`InvestmentDashboard`（クライアント）が `/api/statistics` を取る。期間（7日／30日／90日と開始日・終了日）とモデル（独自予想／指標予想／OpenAI）を切り替え、累積収支は3本の線で並べ、回収率・収支・的中率、累積収支の折れ線（Recharts）、券種別・競馬場別、レースごとの成績を表示する
+- **レース詳細**（`/races/[id]`）— サーバーコンポーネント。レース情報（想定ペース・状態・前後レース）、AIの結論（独自予想・ルールベース・OpenAI の印の比較と、2つ以上の本命一致）、出馬表と指標（3モデルの印の列・5段目盛り・直近5走のタイム指数）、予想コメント（OpenAI自身の印と見立て）、推奨馬券（3モデル切替）、確定後は結果と払戻を表示する。ISR（`revalidate = 300`、ビルド時には作らず初回アクセスで生成）にして、R2 のキャッシュから返す。期限切れのページはまず古い描画が返るので、`StaleRefresher` が描画時刻を見て1回だけ取り直す。id が不正・該当なしは `notFound()` で HTTP 404
+- **投資成績**（`/statistics`）— 見出しはサーバーで描き、`InvestmentDashboard`（クライアント）が `/api/statistics` を取る。期間（7日／30日／90日と開始日・終了日）とモデル（独自予想／ルールベース／OpenAI）を切り替え、累積収支は3本の線で並べ、回収率・収支・的中率、累積収支の折れ線（Recharts）、券種別・競馬場別、レースごとの成績を表示する
 - **タイム指数**（`/time-index`）— サーバーコンポーネント。馬名の部分一致検索と候補選択を入口に、選択した馬のタイム指数サマリー・直近100走の推移・競馬場別／芝ダート別／距離帯別の内訳・50件ずつの走別履歴を表示する。履歴と集計は `HorseTimeIndex.horse_name` の完全一致で取得し、馬別表示は収録全期間と最新の基準バージョンを既定にする。選択条件はURLに保持し、条件別内訳では比較する軸だけ絞り込みを外す。「全走データ」（`view=all`）には既存の一覧・分布を残し、最新開催日から1週間を既定にする。`Race` に存在する走だけレース詳細へリンクする。詳しくは `docs/time-index-dashboard.md`
 
 ### 主要コンポーネント

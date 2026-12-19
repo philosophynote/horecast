@@ -19,10 +19,10 @@ const original: RecommendedBetSection = {
 
 const indicator: RecommendedBetSection = {
   key: "indicator",
-  title: "指標予想",
+  title: "ルールベース",
   summary: null,
   groups: [],
-  emptyMessage: "指標予想のデータはまだ登録されていません",
+  emptyMessage: "ルールベースのデータはまだ登録されていません",
 }
 
 test("先頭のモデルを選んだ状態で、投資・払戻・収支・回収率と買い目を出す", () => {
@@ -53,5 +53,5 @@ test("確定前は払戻・収支・回収率が — で、買い目は発走前
 
 test("推奨馬券が無いモデルは案内文", () => {
   const html = renderToStaticMarkup(<RecommendedBets isSettled sections={[indicator]} brackets={brackets} />)
-  expect(html).toContain("指標予想のデータはまだ登録されていません")
+  expect(html).toContain("ルールベースのデータはまだ登録されていません")
 })

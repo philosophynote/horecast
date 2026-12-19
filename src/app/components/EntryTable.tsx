@@ -191,7 +191,7 @@ export function EntryTable({
               <TableHead className="w-8">枠</TableHead>
               <TableHead className="w-14">馬番</TableHead>
               <TableHead className="w-14 text-center">独自</TableHead>
-              <TableHead className="w-16 text-center">指標予想</TableHead>
+              <TableHead className="w-24 text-center">ルールベース</TableHead>
               <TableHead className="w-16 text-center">OpenAI</TableHead>
               <TableHead className="min-w-[170px]">馬名</TableHead>
               <TableHead className={showJockeyRecords ? "min-w-[230px]" : "min-w-[120px]"}>騎手 · 斤量</TableHead>

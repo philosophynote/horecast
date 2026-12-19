@@ -10,7 +10,7 @@ import {
 export type HorseIndicatorLabelsResult = {
   /** 馬番順の表示用ラベル。未生成・取得失敗時は空配列 */
   indicators: HorseIndicatorLabels[]
-  /** 指標予想の順位。順位を算出できた馬だけを含む */
+  /** ルールベースの順位。順位を算出できた馬だけを含む */
   predictionRanks: HorsePredictionRank[]
   /** 表示対象とした生成バージョン */
   logicVersion: string | null

@@ -36,7 +36,7 @@ export type RaceBetSummary = {
 export type RacePickup = {
   /** ◎が一致した馬 */
   pick: RacePick
-  /** ◎が一致したモデル（独自 → 指標予想 → OpenAI の順） */
+  /** ◎が一致したモデル（独自 → ルールベース → OpenAI の順） */
   models: BetModel[]
   /** ◎のあるモデルがすべて一致した */
   isUnanimous: boolean
@@ -55,11 +55,11 @@ export type RaceListItem = {
   distance: number
   /** ISO 文字列。保存値そのまま（JST 壁時計を UTC として） */
   raceTime: string | null
-  /** 独自予想・指標予想・OpenAI のどれかの予想がある */
+  /** 独自予想・ルールベース・OpenAI のどれかの予想がある */
   hasPrediction: boolean
   /** 独自予想の◎。Predict の score 最大（同点は馬番が小さい方） */
   originalPick: RacePick | null
-  /** 指標予想の◎。最新 logic_version の rank 1 */
+  /** ルールベースの◎。最新 logic_version の rank 1 */
   indicatorPick: RacePick | null
   /** OpenAI の◎。印のある最新の RacePredictionComment.picks */
   openAiPick: RacePick | null

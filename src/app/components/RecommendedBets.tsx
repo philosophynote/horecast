@@ -34,7 +34,7 @@ function Tile({ label, children }: { label: string; children: React.ReactNode })
 
 const Dash = () => <span className="text-muted-foreground">—</span>
 
-/** 推奨馬券。独自予想と指標予想を切り替えて表示する */
+/** 推奨馬券。独自予想とルールベースを切り替えて表示する */
 export function RecommendedBets({ isSettled, sections, brackets }: RecommendedBetsProps) {
   const [activeKey, setActiveKey] = useState<BetModel>(sections[0]?.key ?? "original")
   const active = sections.find((section) => section.key === activeKey) ?? sections[0]
