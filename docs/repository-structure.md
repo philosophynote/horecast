@@ -41,7 +41,7 @@ horecast/
 │   │   │   ├── RaceResultTable.tsx
 │   │   │   ├── RecommendedBets.tsx
 │   │   │   ├── SidebarClient.tsx
-│   │   │   └── InvestmentDashboard.tsx  # 投資成績ダッシュボード（/statistics）
+│   │   │   └── InvestmentDashboard.tsx  # 収支ダッシュボード（/statistics）
 │   │   ├── lib/
 │   │   │   └── statistics.ts
 │   │   ├── races/

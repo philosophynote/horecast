@@ -81,7 +81,7 @@ Cloudflare Workers で配信する（OpenNext の `@opennextjs/cloudflare`）。
 
 - **トップページ**（`/`）— クライアントコンポーネント。開催日を横並びボタンで選び、本日のサマリー・AIピックアップ（3モデルのうち2つ以上の本命が一致した発走前のレース。一致したモデルをバッジに出す）・競馬場ごとのレース行（◎と的中／払戻／次に発走などの状態）を表示する。統計は `/statistics` へ
 - **レース詳細**（`/races/[id]`）— サーバーコンポーネント。レース情報（想定ペース・状態・前後レース）、AIの結論（独自予想・ルールベース・OpenAI の印の比較と、2つ以上の本命一致）、出馬表と指標（3モデルの印の列・5段目盛り・直近5走のタイム指数）、予想コメント（OpenAI自身の印と見立て）、推奨馬券（3モデル切替）、確定後は結果と払戻を表示する。ISR（`revalidate = 300`、ビルド時には作らず初回アクセスで生成）にして、R2 のキャッシュから返す。期限切れのページはまず古い描画が返るので、`StaleRefresher` が描画時刻を見て1回だけ取り直す。id が不正・該当なしは `notFound()` で HTTP 404
-- **投資成績**（`/statistics`）— 見出しはサーバーで描き、`InvestmentDashboard`（クライアント）が `/api/statistics` を取る。期間（7日／30日／90日と開始日・終了日）とモデル（独自予想／ルールベース／OpenAI）を切り替え、累積収支は3本の線で並べ、回収率・収支・的中率、累積収支の折れ線（Recharts）、券種別・競馬場別、レースごとの成績を表示する
+- **収支**（`/statistics`）— 見出しはサーバーで描き、`InvestmentDashboard`（クライアント）が `/api/statistics` を取る。期間（7日／30日／90日と開始日・終了日）とモデル（独自予想／ルールベース／OpenAI）を切り替え、累積収支は3本の線で並べ、回収率・収支・的中率、累積収支の折れ線（Recharts）、券種別・競馬場別、レースごとの成績を表示する
 - **タイム指数**（`/time-index`）— サーバーコンポーネント。馬名の部分一致検索と候補選択を入口に、選択した馬のタイム指数サマリー・直近100走の推移・競馬場別／芝ダート別／距離帯別の内訳・50件ずつの走別履歴を表示する。履歴と集計は `HorseTimeIndex.horse_name` の完全一致で取得し、馬別表示は収録全期間と最新の基準バージョンを既定にする。選択条件はURLに保持し、条件別内訳では比較する軸だけ絞り込みを外す。「全走データ」（`view=all`）には既存の一覧・分布を残し、最新開催日から1週間を既定にする。`Race` に存在する走だけレース詳細へリンクする。詳しくは `docs/time-index-dashboard.md`
 
 ### 主要コンポーネント
@@ -89,7 +89,7 @@ Cloudflare Workers で配信する（OpenNext の `@opennextjs/cloudflare`）。
 - `RaceHeader` / `RaceNavigation` / `AiVerdict` / `EntryTable` / `TimeIndexSparkline` / `RacePredictionCommentCard` / `RecommendedBets` / `RaceResultTable` / `PayoutTable` — レース詳細の見出し・前後レース・AIの結論・出馬表（指標は `IndicatorMeter`、タイム指数は小さな折れ線。騎手名の下に `JockeyRacecourseRecord` から求めた「このレースの開催条件（競馬場 × 芝ダ × 距離帯）」での勝率・複勝率・騎乗数を出し、騎乗数20未満は距離帯 → 芝ダ → 競馬場の順に `all` へ広げて ※ と `text-warning` で注記する。レース内で勝率・複勝率それぞれ上位3位以内（表示する小数1桁で比べ、同率は同順位、0% は除く）の率は文字を大きくする。障害レースでは出さない。純粋なヘルパーは `src/app/lib/jockeyRecordLabels.ts`、DBアクセス（1レース1クエリ）は `src/app/lib/jockeyRecords.ts`）・AIコメントのカード・推奨馬券（`'use client'`、表示用に整えたデータだけ受け取る）・結果・払戻。印・結論・スパークライン・結果と払戻の並び・馬券のまとめは `src/app/lib/raceDetail.ts`
 - `RaceDateTabs` / `RaceDaySummaryCards` / `AiPickupList` / `TrackRaceList` / `RaceRow` — トップページの開催日ボタン・サマリー・ピックアップ・競馬場列・レース行。状態判定や日付の扱いは `src/app/lib/raceList.ts`
 - `RacePredictionComments` — AIコメントの取得（async、Suspense で後から流す）。表示は `RacePredictionCommentCard`
-- `InvestmentDashboard` / `InvestmentKpis` / `ReturnRateBar` / `CumulativeProfitChart` / `BetTypeBreakdown` / `TrackBreakdown` / `RaceStatisticsTable` — 投資成績ダッシュボードの取得と切替・主要指標・回収率の横棒（100% の目印つき）・累積収支の折れ線・券種別・競馬場別・レースごとの表。純粋ロジックは `src/app/lib/investmentStats.ts`
+- `InvestmentDashboard` / `InvestmentKpis` / `ReturnRateBar` / `CumulativeProfitChart` / `BetTypeBreakdown` / `TrackBreakdown` / `RaceStatisticsTable` — 収支ダッシュボードの取得と切替・主要指標・回収率の横棒（100% の目印つき）・累積収支の折れ線・券種別・競馬場別・レースごとの表。純粋ロジックは `src/app/lib/investmentStats.ts`
 - `TimeIndexScale` / `TimeIndexFilterForm` / `TimeIndexTable` / `TimeIndexPagination` / `TimeIndexDistribution` / `TimeIndexHorseTrend` / `ConfidencePill` — タイム指数ダッシュボードの目盛り・絞り込み・一覧・ページ送り・分布（ヒストグラム）・馬ごとの推移（SVG折れ線）・信頼度の表示。クエリの組み立ては `src/app/lib/timeIndexFilters.ts`、表示用の座標計算は `src/app/lib/timeIndexChart.ts`、DBアクセスは `src/app/lib/timeIndex.ts`
 
 ### データ取得の方針

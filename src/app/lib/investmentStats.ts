@@ -2,7 +2,7 @@ import { type BetStatistics, aggregateStatistics } from "@/app/lib/statistics"
 import { parseRaceDateParam, raceDayRange, toStoredDateString } from "@/app/lib/raceList"
 
 /**
- * 投資成績ダッシュボードの純粋なロジック。/api/statistics とページの両方が使う型と変換。
+ * 収支ダッシュボードの純粋なロジック。/api/statistics とページの両方が使う型と変換。
  * DB アクセスはルートに置き、ここでは prisma を import しない
  */
 
