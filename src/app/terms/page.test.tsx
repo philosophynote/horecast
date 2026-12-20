@@ -30,6 +30,12 @@ test("Googleアナリティクスで送信する情報・送信先・利用目�
   expect(html).toContain("運営者の利用目的")
 })
 
+test("本番で動いているCloudflare Web Analyticsの利用を示す", () => {
+  const html = renderToStaticMarkup(<TermsPage />)
+  expect(html).toContain("Cloudflare Web Analytics")
+  expect(html).toContain('href="https://www.cloudflare.com/privacypolicy/"')
+})
+
 test("ページタイトルを付ける", () => {
   expect(metadata.title).toBe("利用規約 - Horecast")
 })

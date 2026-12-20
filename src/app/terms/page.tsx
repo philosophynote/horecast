@@ -198,6 +198,11 @@ export default function TermsPage() {
             を使って、Googleアナリティクスによる収集を止めることもできます。
           </li>
           <li>
+            本サービスは、表示の速さや閲覧数を把握するためにCloudflare, Inc.のアクセス解析「Cloudflare Web Analytics」を使っています。Cookieは使わず、閲覧したページ、参照元、ブラウザの種類、ページの表示にかかった時間などの情報をCloudflareへ送信します。詳しくは
+            <ExternalLink href="https://www.cloudflare.com/privacypolicy/">Cloudflareのプライバシーポリシー</ExternalLink>
+            をご覧ください。
+          </li>
+          <li>
             本サービスを配信するサーバーには、IPアドレスなどのアクセスログが記録されることがあります。運営者はこれを障害への対応と不正な利用の防止のためにだけ使います。
           </li>
         </Clauses>
