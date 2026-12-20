@@ -63,7 +63,7 @@ Cloudflare Workers で配信する（OpenNext の `@opennextjs/cloudflare`）。
 - 主なモデル: `Race`, `Entry`, `HorseMaster`, `JockeyMaster`, `Predict`, `HorseIndicator`, `HorseTimeIndex`, `JockeyRacecourseRecord`, `RacePredictionComment`, `Result`, `Payout`, `RecommendedBet`
 - 全モデルが自動採番のIDとタイムスタンプを持つ
 - レースには3つの予想が紐づく。独自予想（`Predict` と推奨馬券 `RecommendedBet`）、ルールベース（`HorseIndicator.rank`）、OpenAI（`RacePredictionComment.picks`）。ルールベースとOpenAIの推奨馬券は保存せず、画面と統計で◎○▲△を1〜4位とみなして独自予想と同じ規則（`buildRecommendedBetsFromRanks`）で組み立てる
-- `HorseTimeIndex` はpredictorが生成する走破タイム指数。`Race` にない過去レースも持つため外部キーはなく、`netkeiba_race_id` で結合する
+- `HorseTimeIndex` はpredictorが生成する走破タイム指数。`Race` にない過去レースも持つため外部キーはなく、`netkeiba_race_id` で結合する。馬名の検索用に `horse_name` の B-tree（完全一致）と pg_trgm の GIN（部分一致 `contains`）の索引を持つ。pg_trgm は Supabase に合わせて `extensions` スキーマに置く
 - `RacePredictionComment` はpredictorの `race_comment_batch` が書くLLMの予想コメント。`picks`（jsonb）にOpenAI自身の印（`[{horse_number, mark}]` を◎○▲△の強い順）を持つ。`race-comment-v3` から入り、それより前の行は空配列。画面は `provider = 'openai'` の行のうち印のある最新の行を使う（`src/app/lib/openAiPicks.ts`）
 - `JockeyRacecourseRecord` はpredictorが集計する騎手成績（騎手 × 期間 × 競馬場 × 芝ダ × 距離帯）。`racecourse` / `surface` は `Race.track` / `Race.course_type` と同じ表記で、画面はレースの値をそのまま検索キーに使う。率は保存せず `rides` と各着数から計算する
 - レースデータは外部ソース（netkeibaのID）を参照して取り込む
@@ -83,6 +83,8 @@ Cloudflare Workers で配信する（OpenNext の `@opennextjs/cloudflare`）。
 - **レース詳細**（`/races/[id]`）— サーバーコンポーネント。レース情報（想定ペース・状態・前後レース）、AIの結論（独自予想・ルールベース・OpenAI の印の比較と、2つ以上の本命一致）、出馬表と指標（3モデルの印の列・5段目盛り・直近5走のタイム指数）、予想コメント（OpenAI自身の印と見立て）、推奨馬券（3モデル切替）、確定後は結果と払戻を表示する。ISR（`revalidate = 300`、ビルド時には作らず初回アクセスで生成）にして、R2 のキャッシュから返す。期限切れのページはまず古い描画が返るので、`StaleRefresher` が描画時刻を見て1回だけ取り直す。id が不正・該当なしは `notFound()` で HTTP 404
 - **収支**（`/statistics`）— 見出しはサーバーで描き、`InvestmentDashboard`（クライアント）が `/api/statistics` を取る。期間（7日／30日／90日と開始日・終了日）とモデル（独自予想／ルールベース／OpenAI）を切り替え、累積収支は3本の線で並べ、回収率・収支・的中率、累積収支の折れ線（Recharts）、券種別・競馬場別、レースごとの成績を表示する
 - **タイム指数**（`/time-index`）— サーバーコンポーネント。馬名の部分一致検索と候補選択を入口に、選択した馬のタイム指数サマリー・直近100走の推移・競馬場別／芝ダート別／距離帯別の内訳・50件ずつの走別履歴を表示する。履歴と集計は `HorseTimeIndex.horse_name` の完全一致で取得し、馬別表示は収録全期間と最新の基準バージョンを既定にする。選択条件はURLに保持し、条件別内訳では比較する軸だけ絞り込みを外す。「全走データ」（`view=all`）には既存の一覧・分布を残し、最新開催日から1週間を既定にする。`Race` に存在する走だけレース詳細へリンクする。詳しくは `docs/time-index-dashboard.md`
+- **利用規約**（`/terms`）— 静的なサーバーコンポーネント。馬券の購入は利用者の判断と責任で行う旨（第3条）、情報の正確性、禁止事項、免責、Googleアナリティクスの利用などを定める。規約を変えたら `ENACTED_ON` を更新する。全ページ共通の `Footer`（`layout.tsx`）に自己責任の注意書きと `/terms` へのリンクを置く
+- **404・エラー** — 存在しないURLは `src/app/not-found.tsx`（レース詳細は `races/[id]/not-found.tsx`）、個別の `error.tsx` を持たないページの描画エラーは `src/app/error.tsx`。どちらもレース一覧への導線を出し、エラーの内容は出さない
 
 ### 主要コンポーネント
 
@@ -105,7 +107,13 @@ Worker の実行は1日10万リクエスト・1回 CPU 10ms までで、超え�
 
 - **先読みを止める** — 関数で描画するページ（`/races/[id]` `/time-index` `/jockeys`）への `<Link>` には `prefetch={false}` を付ける。一覧や表では行の数だけ先読みが走る。静的なページ（`/` `/statistics`）への `<Link>` は既定のままでよい
 - **重いページはキャッシュする** — 利用者ごとに変わらないページは ISR にして R2 から返す。キャッシュ済みのページは Next.js のサーバーを起こさずに返るので CPU 時間を使わない
+- **騎手検索はDBで部分一致しない** — 成績表（約10万行）の部分一致は索引が効かないので、`searchJockeys` は騎手名と成績表上の表記を `unstable_cache` で1時間持ち、メモリ上で絞る（`src/app/lib/jockeyDashboardData.ts`）
 - **クローラー** — `src/app/robots.ts` ですべてのクローラーをサイト全体から外している（`Disallow: /`）。利用者は開発者本人だけで、検索に載せる必要がない。`robots.txt` を守らないクローラーは Cloudflare 側のボット対策で止める
+
+### レスポンスヘッダ
+
+- Worker が返すページと API のセキュリティヘッダ（HSTS、`nosniff`、`X-Frame-Options` と CSP の `frame-ancestors`、`Referrer-Policy`）は `next.config.ts` の `headers()` で付ける
+- 静的アセットは Worker を通らないので `public/_headers` で同じヘッダを付け、ハッシュ付きの `/_next/static/*` は `immutable` で1年持たせる。ヘッダを変えるときは両方を揃える（`src/app/securityHeaders.test.ts` が確かめる）
 
 ### スタイリングとUI
 

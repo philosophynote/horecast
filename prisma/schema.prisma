@@ -210,6 +210,9 @@ model HorseTimeIndex {
   @@index([race_date])
   @@index([racecourse])
   @@index([netkeiba_race_id])
+  // 馬名の完全一致と部分一致（LIKE）。pg_trgm はマイグレーションで extensions スキーマに作る
+  @@index([horse_name])
+  @@index([horse_name(ops: raw("gin_trgm_ops"))], type: Gin, map: "HorseTimeIndex_horse_name_trgm_idx")
 }
 
 // predictor が集計する騎手成績（騎手 × 期間 × 競馬場 × 芝ダ × 距離帯）。
