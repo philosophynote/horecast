@@ -17,6 +17,19 @@ test("Googleアナリティクスの利用と外部リンクを新しいタブ�
   expect(html).toContain('rel="noopener noreferrer"')
 })
 
+test("免責は運営者の故意・重過失を除き、消費者契約の場合の但し書きを置く", () => {
+  const html = renderToStaticMarkup(<TermsPage />)
+  expect(html).toContain("運営者の故意または重大な過失による場合を除き")
+  expect(html).toContain("消費者契約法に定める消費者契約となる場合には適用しません")
+})
+
+test("Googleアナリティクスで送信する情報・送信先・利用目的を示す", () => {
+  const html = renderToStaticMarkup(<TermsPage />)
+  expect(html).toContain("送信される情報")
+  expect(html).toContain("Google LLCおよびその関係会社")
+  expect(html).toContain("運営者の利用目的")
+})
+
 test("ページタイトルを付ける", () => {
   expect(metadata.title).toBe("利用規約 - Horecast")
 })
